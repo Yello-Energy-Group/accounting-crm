@@ -16,11 +16,14 @@ Open `http://127.0.0.1:4173`. Run calculation and workflow checks with `node --t
 ### Sections
 
 - Business Overview: actual revenue, direct costs, expense heads, GP and net profit before income tax.
-- Targets & Projections: monthly targets, recurring-cost assumptions and remaining-month forecasts.
+- Targets & Projections: monthly targets, calculation methods, remaining-month forecasts and a Sales CRM link shell.
+- Running Costs: a separate section for cost heads, recurring items, fixed/variable classification, weekly/monthly/yearly budgets and source assumptions.
 - Inventory: sample product catalogue, stock availability and movement history.
 - Cash & Allocation: planning commitments against a sample cash balance.
 - Review & Close: weekly sample actuals, month-close checklist, commentary and versioned actual snapshots.
 - Control Performance: CSV reports, local activity logs, in-app notifications and red line tags.
+
+Planned workflows are visible as shell-ready areas throughout the app. Inventory purchasing, transfers, stocktakes, reservations, valuation, cash records and additional report layouts are reserved for later implementation. The target calculator supports manual, sales volume, daily sales and cost/profit planning methods.
 
 ### Current limits
 

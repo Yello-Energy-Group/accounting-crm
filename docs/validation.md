@@ -6,9 +6,22 @@ Validated on 2 November 2026.
 
 `node --check dist/app.js`
 
-`node --test tests/domain.test.mjs` — 9 tests passed.
+`node --test tests/domain.test.mjs` — 11 tests passed after the shell refinement.
 
 The tests cover accounting profit arithmetic, remaining-period forecasts, zero-revenue margins, recurring-cost conversions, reserved stock protection, cash allocation limits, month-close prerequisites and immutable snapshot values, dynamic red line rules, and CSV escaping/formula safety.
+
+The shell refinement adds coverage for all four sales-target calculation methods, changing cost inputs, and invalid margins/trading days.
+
+## Shell refinement browser checks
+
+- Separate Running Costs navigation and all four internal sections render.
+- Added a sample Training & Development cost head and assigned a yearly 1,200 recurring cost; the summary showed 100 monthly and 1,200 yearly.
+- Cost-based target preview used 35,780 monthly costs, 40,000 desired operating profit and a 40% GP margin to calculate 189,450. Applied the target and confirmed its saved method on the target summary.
+- Confirmed visible inventory shells for purchasing, transfers, stocktakes, reservations, valuation and limited CRM sharing.
+- Confirmed the Income & Expense Heads area and its planned income-category layout.
+- No browser console errors were observed in the refined pages.
+
+These edits are shell-only: planned workflows remain labelled as unimplemented. Existing local browser data is retained and older cost items receive default heads without resetting the workspace.
 
 ## Browser checks
 

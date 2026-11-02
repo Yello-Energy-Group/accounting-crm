@@ -3,6 +3,14 @@ export const money = n => new Intl.NumberFormat('en-AU', { style: 'currency', cu
 export const preciseMoney = n => new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format(n);
 export const round = n => Math.round((n + Number.EPSILON) * 100) / 100;
 export const monthlyCost = (amount, frequency) => round(amount * ({ Weekly: 52 / 12, Monthly: 1, Quarterly: 1 / 3, Yearly: 1 / 12 }[frequency] ?? 1));
+export function calculateSalesTarget(plan, runningCosts) {
+  const valid = value => Number.isFinite(value) && value >= 0;
+  if (plan.method === 'manual' && valid(plan.manual)) return round(plan.manual);
+  if (plan.method === 'volume' && valid(plan.units) && valid(plan.averageSale)) return round(plan.units * plan.averageSale);
+  if (plan.method === 'daily' && valid(plan.dailySales) && Number.isInteger(plan.tradingDays) && plan.tradingDays > 0 && plan.tradingDays <= 31) return round(plan.dailySales * plan.tradingDays);
+  if (plan.method === 'profit' && valid(runningCosts) && valid(plan.desiredProfit) && Number.isFinite(plan.gpMargin) && plan.gpMargin > 0 && plan.gpMargin <= 100) return round((runningCosts + plan.desiredProfit) / (plan.gpMargin / 100));
+  throw new Error('Check the calculation inputs. GP margin must be above 0% and no more than 100%; trading days must be 1–31.');
+}
 export const margin = (profit, revenue) => revenue === 0 ? null : profit / revenue * 100;
 export function metrics(period) {
   const expenses = round(period.expenses.reduce((s, e) => s + e.actual, 0));

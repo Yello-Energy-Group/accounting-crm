@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { seed, metrics, forecast, margin, monthlyCost, changeStock, validateAllocation, availableCash, closePeriod, redLines, csv } from '../dist/domain.js';
+import { seed, metrics, forecast, margin, monthlyCost, calculateSalesTarget, changeStock, validateAllocation, availableCash, closePeriod, redLines, csv } from '../dist/domain.js';
 
 test('profit bridge reconciles sample accounting figures', () => {
   const p = seed().periods[0], m = metrics(p);
@@ -24,6 +24,20 @@ test('forecast adds only the remaining amounts to actual results', () => {
 test('zero revenue has no percentage margin', () => {
   assert.equal(margin(0, 0), null);
   assert.equal(margin(-100, 0), null);
+});
+test('sales target methods use explicit planning inputs', () => {
+  assert.equal(calculateSalesTarget({ method: 'manual', manual: 180000 }, 35780), 180000);
+  assert.equal(calculateSalesTarget({ method: 'volume', units: 60, averageSale: 3000 }, 35780), 180000);
+  assert.equal(calculateSalesTarget({ method: 'daily', dailySales: 9000, tradingDays: 20 }, 35780), 180000);
+  assert.equal(calculateSalesTarget({ method: 'profit', desiredProfit: 30000, gpMargin: 40 }, 35780), 164450);
+});
+test('cost-based targets track cost changes and reject undefined margins', () => {
+  const plan = { method: 'profit', desiredProfit: 30000, gpMargin: 40 };
+  assert.equal(calculateSalesTarget(plan, 40000), 175000);
+  assert.throws(() => calculateSalesTarget({ ...plan, gpMargin: 0 }, 35780), /inputs/);
+  assert.throws(() => calculateSalesTarget({ ...plan, gpMargin: 101 }, 35780), /inputs/);
+  assert.throws(() => calculateSalesTarget({ method: 'daily', dailySales: 9000, tradingDays: 32 }, 35780), /inputs/);
+  assert.throws(() => calculateSalesTarget({ method: 'manual', manual: NaN }, 35780), /inputs/);
 });
 test('recurring costs normalise consistently without double counting annual amounts', () => {
   assert.equal(monthlyCost(120, 'Weekly'), 520);

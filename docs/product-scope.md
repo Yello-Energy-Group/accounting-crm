@@ -7,11 +7,22 @@ Summarise business performance, understand spending, control inventory and suppo
 ## Approved navigation
 
 1. Business Overview — income, expenses, expense heads, running-cost comparisons, GP and net profit.
-2. Targets & Projections — monthly sales targets, recurring-cost budgets, forecast results and eventual Sales CRM connection.
-3. Inventory — full inventory control is the intended end state; the initial prototype covers catalogue, stock availability and movements.
-4. Cash & Allocation — current cash and planned allocations, kept distinct from accounting expenses.
-5. Review & Close — weekly review, actuals versus remaining forecast, notes and approved month-end snapshots.
-6. Control Performance — Reports, Activity Logs, Notifications and Red Line Tags.
+2. Targets & Projections — Monthly Sales Target, Calculation Method, Projections and Sales CRM Link.
+3. Running Costs — a separate main section with Cost Register, Cost Heads, Weekly / Monthly / Yearly summary, and Source & Assumptions.
+4. Inventory — catalogue and stock movements, plus visible shells for purchasing/receipts, transfers, stocktakes, reservations, valuation and limited CRM sharing.
+5. Cash & Allocation — current cash and planned allocations, plus shells for cash records and allocation heads.
+6. Review & Close — weekly review, forecasts, notes, approved snapshots and a variance/action workspace shell.
+7. Control Performance — Reports, Activity Logs, Notifications and Red Line Tags, including additional report layouts for running costs, cash and monthly profit reviews.
+
+Business Overview contains Summary, Income & Expense Heads, GP & Net Profit, and Data Sources.
+
+## Shell refinement
+
+The user requested a complete navigable shell, not a production build, on 2 November 2026. Preserve existing demo interactions. Display planned areas explicitly as shell-ready layouts; do not represent them as implemented integrations or inventory workflows.
+
+Running Costs is maintained here as a planning register organised into heads and individual recurring items. Each item has an amount, frequency and fixed/variable classification. Actual expenses will be sourced from Gimbla/Xero later. No actual accounting entries are created by this register.
+
+Target calculation methods: manual monthly target; expected sales/orders times average sale value; daily sales times trading days; and (monthly running-cost budget plus desired operating profit) divided by expected GP margin. Preview before applying. Save the method and assumptions with the selected month's target. Cost-based estimates assume a stable sales mix and margin, and are before finance costs and income tax. Integration with Sales CRM is a visible shell only.
 
 ## Boundaries
 
