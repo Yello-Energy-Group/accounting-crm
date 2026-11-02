@@ -1,3 +1,4 @@
+import { stockPosition } from './inventory-domain.js';
 export const VERSION = 1;
 export const money = n => new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 }).format(n);
 export const preciseMoney = n => new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format(n);
@@ -50,7 +51,8 @@ export function redLines(state, period) {
   if (m.gpMargin !== null && m.gpMargin < state.thresholds.gp) result.push({ id: 'gp', severity: 'Critical', title: 'Gross margin below threshold', detail: `${m.gpMargin.toFixed(1)}% actual GP margin · threshold ${state.thresholds.gp}%`, page: 'overview' });
   if (f.revenue < period.target) result.push({ id: 'target', severity: 'Watch', title: period.status === 'closed' ? 'Final sales below target' : 'Sales forecast below target', detail: `${money(period.target - f.revenue)} short of the monthly target`, page: 'targets' });
   period.expenses.filter(e => e.actual > e.budget).forEach(e => result.push({ id: 'expense-' + e.id, severity: 'Watch', title: e.name + ' over monthly budget', detail: `${money(e.actual - e.budget)} above the full-month budget`, page: 'overview' }));
-  state.inventory.filter(i => i.onHand - i.reserved <= i.reorder).forEach(i => result.push({ id: 'stock-' + i.id, severity: 'Watch', title: i.name + ' is low on available stock', detail: `${i.onHand - i.reserved} available · reorder point ${i.reorder}`, page: 'inventory' }));
+  if(state.warehouse){state.warehouse.products.forEach(p=>{const s=stockPosition(state.warehouse,p.id);if(s.available<p.min||s.shortage>0)result.push({id:'stock-'+p.id,severity:'Watch',title:p.name+' needs stock review',detail:`${s.available} available · ${s.shortage} firm shortage · minimum ${p.min}`,page:'inventory'});});}
+  else state.inventory.filter(i => i.onHand - i.reserved <= i.reorder).forEach(i => result.push({ id: 'stock-' + i.id, severity: 'Watch', title: i.name + ' is low on available stock', detail: `${i.onHand - i.reserved} available · reorder point ${i.reorder}`, page: 'inventory' }));
   return result;
 }
 export function csv(rows) {

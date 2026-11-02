@@ -1,0 +1,36 @@
+# Accounting CRM project instructions
+
+## Purpose and boundaries
+
+Business performance, planning and product inventory control. Gimbla or Xero is the accounting source of truth; Sales CRM owns sales opportunities/orders. No BAS, payroll, bank reconciliation or daily accounting ledger entry. Keep navy #142D4E, teal #087F8C, background #F3F7FA and white surfaces. Preserve the existing seven-section navigation and financial demo workflows.
+
+## Inventory requirements agreed with the user, 3 November 2026
+
+- Inventory is product-generic, not tied to solar industry. Product group/category, brand, exact model, unique SKU, barcode, unit and supplier are separate fields. Include small materials, consumables and packaging/unit conversions where configured.
+- One Stock & Demand Overview must show on-hand, blocked, confirmed sales outstanding, unsold rep reservations, available, incoming, minimum, target and shortages by exact product, with category/brand filters and drill-down to source records. Historical dispatched sales must never be subtracted twice.
+- Orders contain multiple categories/SKUs. Sales CRM provides major items; warehouse staff can add small materials. Confirmed sales automatically allocate oldest eligible receipt batches (physical FIFO), with first-confirmed-order priority. Reservations do not reduce on-hand; dispatch does. Partial allocation must show explicit shortages/backorders. No double allocation or negative stock.
+- Rep holds can precede a sale; capture rep, opportunity, quantity, reason and expiry. Convert a hold to a confirmed sales allocation rather than reserving twice. Release expired/cancelled holds. Flag low-stock and obsolete products; require a recorded approval for exceptions.
+- Buying workflow: our PO -> supplier sales quote -> review differences (SKU/specification, quantity, unit, price, freight/tax, substitutions, delivery) -> our approval/confirmation -> supplier sales order and packing slip -> awaiting collection/delivery -> receiving. Supplier sales order is recorded before receipt but must not increase stock until receipt.
+- Purchases may replenish bulk stock or supply a specific job. Check available and incoming quantities before buying. Support partial receipts and shortages. Incoming counts only outstanding confirmed supplier orders. Min available stock triggers warning; suggestions consider target, outstanding sales shortage, incoming and supplier pack size. Never auto-purchase from an alert.
+- Supplier packing slip is required for receipt. Quantity entry and photos are the preferred current method; optional barcode/serial scanning must be possible. Record receiver, date, supplier, actual quantities, accepted/damaged items, location and evidence. Track serial uniqueness across receipts and prevent duplicate document processing.
+- Warehouse jobs: reserve -> generate warehouse packing slip -> pick/prepare -> Ready for Dispatch -> generate dispatch slip for pallet and pickup tray -> record collector/releaser/time/evidence -> Collected or Dispatched -> delivery confirmation. Supplier packing slips, our packing slips and dispatch slips are distinct documents. Do not mark a pickup as customer delivery without confirmation.
+- Quick Material Issue must allow fast morning pickups without overseas accountants. Capture taker, releaser, item, quantity, job or Pending Allocation, timestamp and evidence. Deduct once immediately. Assign a missing job later without another deduction. Unknown items go to an explicit exception record pending identification; resolve against the correct SKU once.
+- Customer/supplier returns, damage, losses and write-offs need linked records, evidence, reason and responsible person. Damaged stock is blocked first; write-off is separate approval. Corrections use reversing movements rather than deleting history.
+- Initial stocktake establishes verified opening balances. Monthly stocktakes/cycle counts compare physical count with recorded quantities; record discrepancies, evidence and approval before adjustments. Adjustments cannot consume stock already allocated without explicit resolution.
+- Demand & Buying Planner must expose historical dispatched demand, outstanding confirmed sales, rep holds, incoming dates, shortages, ageing/obsolete stock, purchasing history and supplier offers. Distinguish firm versus possible demand. Quantities across different units must not be summed as though interchangeable.
+- Every movement has a unique document reference, product, batch/location, actor, timestamp, reason and evidence. No material should leave without dispatch or Quick Material Issue. Browser-only controls cannot physically enforce warehouse handover or provide secure multi-user approval.
+- Physical FIFO allocation does not silently change the accounting valuation policy. Inventory valuation and COGS must later reconcile to the chosen accounting system without duplicate posting.
+
+## Layout preference confirmed during implementation
+
+Keep inventory information compact and in one row wherever possible. One product/order/receipt per table row; avoid growing cards or stacking actions and metadata into tall records. Use inline summary counts and detail views for long order lists, horizontally scrollable navigation/tables where needed, and compact metric strips. Forms can group related inputs side by side on desktop and reflow on phones.
+
+## Current architecture and delivery
+
+Dependency-free ES modules in dist/, Node preview at scripts/serve.mjs, domain tests in tests/. Existing app is an owner-private Sites deployment declared in .openai/hosting.json and mirrored to GitHub Yelloenergy/accounting-crm. Follow Sites source/package/publish workflow, preserve audience, and push tested source to GitHub.
+
+Current data is explicitly sample data in browser localStorage. Preserve/migrate existing financial and inventory data. Evidence attachments need durable browser storage for this prototype and must not be falsely described as shared/server-backed. Never claim live CRM/accounting connections, production permissions or tamper-resistant logs until implemented.
+
+## Verification
+
+Test meaningful inventory invariants: FIFO, hold conversion, shortages, idempotent receipts/dispatch, serial duplicates, partial receipts, reorder maths, quick-issue allocation, stocktake changes and evidence validation. Check core flows in the browser, retain existing finance tests, and document material limitations. Do not add framework/dependency complexity without need.

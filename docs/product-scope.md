@@ -9,7 +9,7 @@ Summarise business performance, understand spending, control inventory and suppo
 1. Business Overview — income, expenses, expense heads, running-cost comparisons, GP and net profit.
 2. Targets & Projections — Monthly Sales Target, Calculation Method, Projections and Sales CRM Link.
 3. Running Costs — a separate main section with Cost Register, Cost Heads, Weekly / Monthly / Yearly summary, and Source & Assumptions.
-4. Inventory — catalogue and stock movements, plus visible shells for purchasing/receipts, transfers, stocktakes, reservations, valuation and limited CRM sharing.
+4. Inventory — operational browser-demo workspaces for Stock & Demand, products/suppliers, FIFO sales allocations, rep holds, purchasing/quote review, receiving/evidence, dispatch slips, quick issues, returns/adjustments, stocktakes, buying planning, provisional valuation and history. CRM/accounting sync remains pending.
 5. Cash & Allocation — current cash and planned allocations, plus shells for cash records and allocation heads.
 6. Review & Close — weekly review, forecasts, notes, approved snapshots and a variance/action workspace shell.
 7. Control Performance — Reports, Activity Logs, Notifications and Red Line Tags, including additional report layouts for running costs, cash and monthly profit reviews.
@@ -49,3 +49,7 @@ No daily accounting transaction entry, expense bookkeeping, BAS preparation, sta
 - Production hosting, sign-in, roles, server-side data storage, audit history and backup policy.
 
 The prototype uses fictional data only. It does not establish business-specific accounting definitions.
+
+## Inventory implementation update — 3 November 2026
+
+The user authorised building the agreed inventory workflows after describing their actual supplier/warehouse process. AGENTS.md records the requirements and compact one-row layout preference. See inventory-build.md for implemented behavior, checks and remaining production limits. Earlier shell-only descriptions above refer to the prior milestone; the inventory module now has working browser-local operations.
