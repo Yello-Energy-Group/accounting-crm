@@ -4,7 +4,7 @@ Validated on 2 November 2026.
 
 ## Automated checks
 
-`node --check accounting-app/dist/app.js`
+`node --check dist/app.js`
 
 `node --test tests/domain.test.mjs` — 9 tests passed.
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { seed, metrics, forecast, margin, monthlyCost, changeStock, validateAllocation, availableCash, closePeriod, redLines, csv } from '../accounting-app/dist/domain.js';
+import { seed, metrics, forecast, margin, monthlyCost, changeStock, validateAllocation, availableCash, closePeriod, redLines, csv } from '../dist/domain.js';
 
 test('profit bridge reconciles sample accounting figures', () => {
   const p = seed().periods[0], m = metrics(p);
