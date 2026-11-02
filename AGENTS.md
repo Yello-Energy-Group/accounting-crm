@@ -25,6 +25,8 @@ Business performance, planning and product inventory control. Gimbla or Xero is 
 
 Keep inventory information compact and in one row wherever possible. One product/order/receipt per table row; avoid growing cards or stacking actions and metadata into tall records. Use inline summary counts and detail views for long order lists, horizontally scrollable navigation/tables where needed, and compact metric strips. Forms can group related inputs side by side on desktop and reflow on phones.
 
+Readability takes priority over fitting more columns onscreen. The user could not read the original small fonts: use about 15–16 px for table content and navigation, at least 14 px for secondary labels, and allow horizontal scrolling instead of shrinking text. Keep the single-row record layout.
+
 ## Current architecture and delivery
 
 Dependency-free ES modules in dist/, Node preview at scripts/serve.mjs, domain tests in tests/. Existing app is an owner-private Sites deployment declared in .openai/hosting.json and mirrored to GitHub Yelloenergy/accounting-crm. Follow Sites source/package/publish workflow, preserve audience, and push tested source to GitHub.

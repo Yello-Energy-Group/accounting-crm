@@ -1,0 +1,23 @@
+/* Larger type with compact rows; scroll wide content instead of shrinking it. */
+body{font-size:16px}
+.sidebar{width:270px}.app-shell{margin-left:270px}
+.nav-item{font-size:15px;white-space:nowrap;padding:12px 10px;gap:9px}
+.nav-item span:not(.nav-badge){min-width:0}.nav-badge{font-size:13px}
+.brand{font-size:23px;padding:0 8px;gap:10px}.brand-sub{font-size:10px;letter-spacing:1px}
+.workspace{font-size:14px;padding:12px 8px;gap:8px}.workspace small,.user small{font-size:12px}
+.workspace-logo{flex-shrink:0}.integration-status{font-size:13px}.integration-status small{font-size:12px;line-height:1.6}
+.user{font-size:14px}.sidebar-demo{font-size:14px}.sidebar-demo span{font-size:12px}.nav-label{font-size:13px}
+th,td{line-height:1.5}.button{font-size:15px}.text-button{font-size:14px}
+.inv-table td,.inv-product button{font-size:16px}.inv-table th,.inv-table td small{font-size:14px}
+.inv-nav button,.inv-table .button,.inv-actions .button{font-size:14px}
+.inv-panel .panel-header p,.inv-filters .inv-field span,.inv-order-summary{font-size:14px}
+.inv-filters .inv-field select,.search-field input{font-size:16px}
+.inv-product{min-width:270px}.inv-table td{padding:8px 12px}
+.inv-stats{display:flex;overflow-x:auto}.inventory-workspace .stat-card{flex:1 0 210px;flex-wrap:nowrap}
+.inventory-workspace .stat-top{font-size:14px;white-space:nowrap}
+.inv-filters .search-field{height:42px}.inv-context,.inv-explainer{font-size:14px;line-height:1.6}
+.inv-field,.field-label,.form-field label{font-size:15px}
+.inv-field input,.inv-field select,.inv-field textarea,.form-field input,.form-field select,.form-field textarea{font-size:16px}
+.help-text,.review-note,.page-footer{font-size:14px;line-height:1.6}
+.chart-area{overflow-x:auto}.chart-area svg{min-width:620px}
+@media(max-width:700px){.app-shell{margin-left:0}.sidebar{width:270px}.nav-item{font-size:15px}.topbar{padding:0 12px}.breadcrumb{font-size:14px}.page-header h1{font-size:30px}.page-header p{font-size:16px}.period-picker select{font-size:15px}.inv-nav button{font-size:14px}.inv-panel .panel-header h2{font-size:16px}.inv-context,.inv-explainer{font-size:14px}.inventory-workspace .stat-card{flex:0 0 210px}.inv-dialog input,.inv-dialog select{font-size:16px}}
