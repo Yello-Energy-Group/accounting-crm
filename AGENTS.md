@@ -29,6 +29,14 @@ Readability takes priority over fitting more columns onscreen. The user could no
 
 ## Current architecture and delivery
 
+## Profit Margin and Money Data agreed 5 November 2026
+
+- Under Business Overview, Profit Margin contains four sheets: Gross Profit, Running Cost, Operating Cost and Final Margin. Money Data contains Income, Expense and Owner Equity. Payment Chasing uses the Income balances rather than a duplicate debtor register.
+- Gross Profit shows client/order, Total Income sourced from Income (OFP, STC, Extras), direct-cost columns Supplier, Wages, Comms, Electrician, Material, Total Direct Cost and GP. Capture incomplete cost status; immediate deal profit is provisional until income and costs are reviewed.
+- Expense is the source for direct and operating amounts. Running Cost remains the separate recurring planning register; it is not added again to recorded operating expenses. Operating costs group by head and support weekly, fortnightly, monthly and prepaid coverage. Allocate total expense across explicit inclusive coverage dates for management reports; cash paid and expense consumed are different.
+- Final Margin reports captured earned income minus direct costs and operating costs for week/month/year, before income tax. Keep expected income, earned income and receipts separate; never treat collection as another sale. Owner contributions/drawings are excluded from profit. Tax-inclusive inputs must not silently become ex-tax revenue; use explicit ex-GST management amounts.
+- This remains browser-local management reporting, not a ledger or live accounting/CRM sync. Preserve old sample finance data; clearly distinguish the new captured workbook from the existing illustrative summary until a reviewed mapping replaces it.
+
 Dependency-free ES modules in dist/, Node preview at scripts/serve.mjs, domain tests in tests/. Existing app is an owner-private Sites deployment declared in .openai/hosting.json and mirrored to GitHub Yelloenergy/accounting-crm. Follow Sites source/package/publish workflow, preserve audience, and push tested source to GitHub.
 
 Current data is explicitly sample data in browser localStorage. Preserve/migrate existing financial and inventory data. Evidence attachments need durable browser storage for this prototype and must not be falsely described as shared/server-backed. Never claim live CRM/accounting connections, production permissions or tamper-resistant logs until implemented.

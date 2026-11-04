@@ -1,6 +1,7 @@
 import { seed, VERSION, money, preciseMoney, round, monthlyCost, calculateSalesTarget, metrics, forecast, availableCash, validateAllocation, closePeriod, redLines, csv } from './domain.js';
 import { createInventoryWorkspace } from './inventory-ui.js';
 import { legacyProjection } from './inventory-domain.js';
+import { createPerformanceWorkspace } from './performance-ui.js';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -67,6 +68,8 @@ function panel(title, subtitle, body, extra = '', cls = '') { return `<section c
 function empty(title, detail) { return `<div class="empty-state"><h3>${title}</h3>${detail}</div>`; }
 function navigate() {
   const key = location.hash.slice(1).split('/')[0];
+  const sub = location.hash.slice(1).split('/')[1];
+  if(key==='overview'&&['summary','profit','money','chasing','income','sources'].includes(sub))overviewTab=sub;
   page = pages.some(p => p[0] === key) ? key : 'overview';
   $('#sidebar').classList.remove('open'); $('#menu-toggle').setAttribute('aria-expanded', 'false');
   syncNavigation(); window.scrollTo({ top: 0 });
@@ -132,11 +135,13 @@ function targetCard() {
   return `<div class="panel-body"><div class="target-number"><strong>${money(p.revenue)}</strong><span>/ ${money(p.target)}</span></div><div class="progress" role="progressbar" aria-label="Monthly sales target progress" aria-valuenow="${Math.min(100, progress).toFixed(1)}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width:${Math.min(100, progress)}%"></div></div><div class="target-labels"><span>${percent(progress)} of target achieved</span><span>${p.status === 'closed' ? 'Final actual' : 'Actual to date'}</span></div><div class="target-lines"><div class="target-line"><span>Monthly target</span><strong>${money(p.target)}</strong></div><div class="target-line"><span>${p.revenue > p.target ? 'Above target' : 'Remaining to target'}</span><strong>${money(Math.abs(p.target - p.revenue))}</strong></div><div class="target-line total"><span>${p.status === 'closed' ? 'Final revenue' : 'Expected month-end sales'}</span><strong>${money(f.revenue)}</strong></div></div><div class="target-note">${icon('target')}<span>${p.status === 'closed' ? 'Month closed. Revenue shown is final sample actual.' : f.revenue >= p.target ? 'Your current forecast meets the monthly sales target.' : 'Your current forecast is below target. Review the remaining sales plan.'} Sales CRM is not connected.</span></div></div>`;
 }
 function overview() {
-  const tabs=sectionTabs('overview',[['summary','Summary'],['income','Income & Expense Heads'],['profit','GP & Net Profit'],['sources','Data Sources']],overviewTab);
+  const tabs=sectionTabs('overview',[['summary','Summary'],['profit','Profit Margin'],['money','Money Data'],['chasing','Payment Chasing'],['income','Illustrative Actuals'],['sources','Data Sources']],overviewTab);
   let body;
   if(overviewTab==='summary')body=overviewDashboard();
   else if(overviewTab==='income')body=context()+plannedGrid(['incomeheads'])+panel('Expense heads','Actuals compared with the monthly expense budget',expenseTable(),'','full-panel');
-  else if(overviewTab==='profit')body=context()+panel('Gross profit & net profit','Selected month actuals · before income tax',profitTable(),'','full-panel')+plannedGrid(['monthlyprofit']);
+  else if(overviewTab==='profit')body=performanceUI.profit();
+  else if(overviewTab==='money')body=performanceUI.data();
+  else if(overviewTab==='chasing')body=performanceUI.chasing();
   else body=plannedGrid(['connections']);
   return tabs+`<div id="overview-panel" role="tabpanel" aria-labelledby="overview-tab-${overviewTab}">${body}</div>`;
 }
@@ -255,6 +260,7 @@ function addCostHead() {
 }
 function allocate() { modal('Allocate cash',`<p class="dialog-copy">${money(availableCash(state))} is unallocated. This reserves sample cash for planning; it does not make a payment.</p>`+field('name','Allocation name','','text','','maxlength="80" required')+selectField('category','Category',['Suppliers','Operating costs','Inventory','Loan repayments','Owner withdrawals','Reserve'],'Suppliers')+field('amount','Amount (AUD)','','number','','min="0.01" max="1000000000" step="0.01" required'),data=>{const amount=round(Number(data.get('amount'))),name=String(data.get('name')).trim();validateAllocation(state,amount);if(!name)throw new Error('Enter an allocation name.');state.allocations.push({id:crypto.randomUUID(),name,category:data.get('category'),amount});log('Cash allocated',`${money(amount)} reserved for ${name}. No payment recorded.`);},'Allocate cash'); }
 function exportReport(kind='profit') {
+  if(page==='overview'&&['profit','money','chasing'].includes(overviewTab)){performanceUI.export();return;}
   if(kind==='inventory'){inventoryUI.export();return;}
   const p=period(),m=metrics(p),f=forecast(p);let rows;
   if(kind==='inventory')rows=[['DEMO INVENTORY SNAPSHOT - not accounting valuation'],['SKU','Product','Location','On hand','Reserved','Available','Unit cost AUD','Sample stock value AUD'],...state.inventory.map(i=>[i.id,i.name,i.location,i.onHand,i.reserved,i.onHand-i.reserved,i.cost,round(i.onHand*i.cost)])];
@@ -306,5 +312,17 @@ function commitInventory(warehouse) {
   state=updated;
 }
 const inventoryUI=createInventoryWorkspace({getState:()=>state,commit:commitInventory,render,toast});
+function commitPerformance(performance,action) {
+  let latest;
+  try { latest=JSON.parse(localStorage.getItem('accounting-crm-demo-v1')); }
+  catch { throw new Error('Could not read browser storage. No workbook change was saved.'); }
+  if((latest?.performance?.revision||0)!==(state.performance?.revision||0))throw new Error('Workbook changed in another tab. Refresh before saving.');
+  const base=latest||state;
+  const updated={...base,performance,logs:[{at:new Date().toISOString(),actor:'Local demo user',action:'Money workbook: '+action,detail:'Management capture only; no accounting posting.'},...base.logs]};
+  try {localStorage.setItem('accounting-crm-demo-v1',JSON.stringify(updated));}
+  catch {throw new Error('Browser storage is full or unavailable. No workbook change was saved.');}
+  state=updated;
+}
+const performanceUI=createPerformanceWorkspace({getState:()=>state,commit:commitPerformance,render,toast,modal,field,selectField,panel});
 state.inventory=legacyProjection(state.warehouse);
 navigate();
