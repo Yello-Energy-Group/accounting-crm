@@ -54,5 +54,5 @@ export function resolveRoute(hash) {
   if(raw==='overview')file=({profit:'gross',money:'income',chasing:'payments',income:'dashboard',sources:'reports'})[sub]||'business';
   if(raw==='control')file=({activity:'activity',notifications:'notifications',redlines:'redlines'})[sub]||'reports';
   if(!FILES[file])file='business';
-  return {file,detail:file==='clients'?sub||'':'',legacy:FILES[file][4]};
+  return {file,detail:['clients','targets','review','payments'].includes(file)?sub||'':'',legacy:FILES[file][4]};
 }

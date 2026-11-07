@@ -4,11 +4,19 @@ import {FILES} from './shell-routes.js';
 export function createStructureShell({icon,escape:esc,render}) {
   const sections=[['business','Business Overview','grid'],['workfiles','Work Files','briefcase'],['profitmargin','Profit Margin','trend'],['targets','Targets & Projections','target'],['inventory','Inventory Control','box'],['review','Review & Month End','check']];
   const selection={};
+  const boards={
+    business:[['dashboard','Dashboard'],['reports','Reports'],['notifications','Notifications'],['tasks','Tasks'],['activity','Activity Logs'],['redlines','Red Line Tags']],
+    workfiles:[['clients','Client Job Files'],['upcoming','Upcoming Clients'],['payments','Client Payments'],['payments/chase','Chase Payments'],['running','Running Cost'],['operating','Operating Cost'],['income','Income'],['expenses','Expense'],['equity','Owner Equity'],['cash','Cash & Allocation']],
+    profitmargin:[['gross','Gross Profit'],['final','Final Margin']],
+    targets:[['targets','Monthly Target'],['targets/calculation','Calculation Method'],['targets/projections','Projections']],
+    inventory:[['stock','Stock & Demand'],['products','Products & Suppliers'],['reservations','Stock Reservations'],['supplieraccounts','Supplier Accounts'],['pricelists','Supplier Price Lists'],['supplierdocs','Supplier Documents'],['purchasing','Purchasing'],['receiving','Receiving'],['buying','Buying Planner'],['dispatch','Picking & Dispatch'],['quickissues','Quick Material Issues'],['returns','Returns & Adjustments'],['stocktakes','Stocktakes'],['valuation','Stock Valuation'],['evidence','Evidence & History']],
+    review:[['review/week','Weekly Review'],['review/month','Month End'],['review/history','Close History']]
+  };
   const sheet=(title,columns)=>`<section class="structure-sheet"><h2>${title}</h2><div class="table-wrap"><table><thead><tr>${columns.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody><tr><td colspan="${columns.length}" class="structure-empty">Structure only — no records displayed</td></tr></tbody></table></div></section>`;
   const rowList=(title,ids)=>`<section class="structure-files"><h2>${title}</h2>${ids.map(id=>`<a class="structure-file" href="#${id}"><span class="structure-icon">${icon(FILES[id][3])}</span><strong>${FILES[id][0]}</strong><span>${FILES[id][2]}</span><b aria-hidden="true">→</b></a>`).join('')}</section>`;
   const compare=()=>`<div class="structure-comparison" aria-label="Comparison layout"><span>Estimated</span><span>Actual</span><span>Difference</span></div>`;
   function tabs(file,labels){const selected=selection[file]||labels[0];return `<div class="structure-tabs" role="tablist" aria-label="${FILES[file][0]} views">${labels.map(label=>`<button type="button" role="tab" aria-selected="${selected===label}" class="${selected===label?'active':''}" data-structure-file="${file}" data-structure-tab="${label}">${label}</button>`).join('')}</div>`;}
-  function navigation(file){const group=FILES[file][1];return sections.map(([id,label,symbol])=>`<a class="nav-item ${group===label?'active':''}" href="#${id}" ${group===label?'aria-current="page"':''}>${icon(symbol)}<span>${label}</span></a>`).join('');}
+  function navigation(file,detail=''){const group=FILES[file][1],route=file+(detail?'/'+detail:'');return sections.map(([id,label,symbol])=>`<details class="structure-nav-group" name="sidebar-boards" ${group===label?'open':''}><summary class="nav-item ${group===label?'active':''}">${icon(symbol)}<span>${label}</span><span class="structure-chevron" aria-hidden="true">⌄</span></summary><div class="structure-nav-links"><a class="structure-board-index" href="#${id}">All ${label==='Business Overview'?'overview':label==='Work Files'?'work':label==='Inventory Control'?'inventory':label==='Profit Margin'?'profit':label==='Targets & Projections'?'target':'review'} boards →</a>${boards[id].map(([target,title])=>{const active=target===route||(target===file&&!['targets','review','payments'].includes(file));return `<a class="structure-board-link ${active?'active':''}" href="#${target}" ${active?'aria-current="page"':''}>${title}</a>`;}).join('')}</div></details>`).join('');}
   function body(file){
     if(file==='business')return rowList('Business Overview',['dashboard','reports','notifications','tasks']);
     if(file==='workfiles')return rowList('Client Work',['clients','upcoming','payments'])+rowList('Cost Work',['running','operating'])+rowList('Money Records',['income','expenses','equity','cash']);
@@ -52,7 +60,11 @@ export function createStructureShell({icon,escape:esc,render}) {
     };
     return sheet(FILES[file][0],specs[file]||['File','Owner','Status']);
   }
-  function content(file,detail){const group=FILES[file][1],parent=sections.find(s=>s[1]===group)?.[0];return `<div class="structure-only">${parent!==file?`<a class="structure-back" href="#${parent}">← ${group}</a>`:''}${body(file==='clients'&&detail?'clients-detail':file)}</div>`;}
-  document.addEventListener('click',e=>{const b=e.target.closest('[data-structure-tab]');if(b){selection[b.dataset.structureFile]=b.dataset.structureTab;render();}});
+  function content(file,detail){
+    const deepViews={targets:{calculation:'Calculation Method',projections:'Projections'},review:{week:'Weekly Review',month:'Month End',history:'Close History'},payments:{chase:'Chase Payments'}};
+    if(deepViews[file])selection[file]=deepViews[file][detail]||({targets:'Monthly Target',review:'Weekly Review',payments:'Payment Register'})[file];
+    const group=FILES[file][1],parent=sections.find(s=>s[1]===group)?.[0];return `<div class="structure-only">${parent!==file?`<a class="structure-back" href="#${parent}">← ${group}</a>`:''}${body(file==='clients'&&detail?'clients-detail':file)}</div>`;
+  }
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-structure-tab]');if(!b)return;const file=b.dataset.structureFile,label=b.dataset.structureTab;const routes={targets:{'Monthly Target':'targets','Calculation Method':'targets/calculation',Projections:'targets/projections'},review:{'Weekly Review':'review/week','Month End':'review/month','Close History':'review/history'},payments:{'Payment Register':'payments','Chase Payments':'payments/chase'}};if(routes[file]){const hash='#'+routes[file][label];if(location.hash===hash)render();else location.hash=hash;}else{selection[file]=label;render();}});
   return {navigation,render:content};
 }

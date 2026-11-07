@@ -2,7 +2,7 @@
 
 The visible app now shows navigation and file layouts only. The earlier working renderers and browser records are retained, but the active renderer receives no business state and does not write storage.
 
-Six sidebar links: Business Overview, Work Files, Profit Margin, Targets & Projections, Inventory Control, Review & Month End. There are no expanded sidebar submenus. Sections list their separate files in compact rows.
+Six sidebar headings: Business Overview, Work Files, Profit Margin, Targets & Projections, Inventory Control, Review & Month End. Following user review, each heading now expands a dropdown of direct board links. The current section opens automatically, one dropdown opens at a time, and an All boards link retains the section index. Targets, month-end views and Chase Payments have direct deep links. Sections also list their separate files in compact rows.
 
 Work Files groups Client Work (Client Job Files, Upcoming Clients, Client Payments), Cost Work (Running Cost, Operating Cost), and Money Records (Income, Expense, Owner Equity, Cash & Allocation). A Client Worksheet layout shows income, five direct-cost heads and profit flow. Actual / Projected tabs remain inside the two cost files; Payment Register / Chase Payments remain inside Client Payments. Comparison strips show labels without amounts.
 

@@ -31,6 +31,8 @@ Readability takes priority over fitting more columns onscreen. The user could no
 
 ## Structure-only review requested 7 November 2026
 
+- Follow-up navigation preference: each of the six sidebar headings now expands a dropdown of direct board links. Keep one section open at a time, retain an All boards link to its section index, and keep all pages structure-only. Month End, target calculation/projections and Chase Payments have direct deep links.
+
 - Show only the structure while the user reviews navigation: six sidebar links with no expanded child menus. Section pages list their files in compact rows. Files show empty field/column layouts and only related tabs. Targets and month-end remain present.
 - Do not display sample figures, saved client names, inventory quantities, transactions, documents or charts in this review mode. Preserve existing browser data; do not clear storage or delete records. The structure renderer receives no business state and makes no storage writes.
 - Client work, cost work and money records are grouped within Work Files. Supplier Accounts, Supplier Price Lists and Supplier Documents remain under Inventory Control.

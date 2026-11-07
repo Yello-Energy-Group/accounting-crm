@@ -79,7 +79,7 @@ function navigate() {
 }
 function render() {
   const file=FILES[shellFile];
-  $('#navigation').innerHTML=structureUI.navigation(shellFile);
+  $('#navigation').innerHTML=structureUI.navigation(shellFile,shellDetail);
   $('#breadcrumb-title').textContent=file[1];
   $('#page-title').textContent=file[0];
   $('#page-description').textContent=file[2];
