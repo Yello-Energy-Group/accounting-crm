@@ -2,7 +2,7 @@
 
 ## Purpose and boundaries
 
-Business performance, planning and product inventory control. Gimbla or Xero is the accounting source of truth; Sales CRM owns sales opportunities/orders. No BAS, payroll, bank reconciliation or daily accounting ledger entry. Keep navy #142D4E, teal #087F8C, background #F3F7FA and white surfaces. Preserve the existing seven-section navigation and financial demo workflows.
+Business performance, planning and product inventory control. Gimbla or Xero is the accounting source of truth; Sales CRM owns sales opportunities/orders. No BAS, payroll, bank reconciliation or daily accounting ledger entry. Keep navy #142D4E, teal #087F8C, background #F3F7FA and white surfaces. Preserve existing financial and inventory workflows and data while adopting the navigation agreed below.
 
 ## Inventory requirements agreed with the user, 3 November 2026
 
@@ -28,6 +28,23 @@ Keep inventory information compact and in one row wherever possible. One product
 Readability takes priority over fitting more columns onscreen. The user could not read the original small fonts: use about 15–16 px for table content and navigation, at least 14 px for secondary labels, and allow horizontal scrolling instead of shrinking text. Keep the single-row record layout.
 
 ## Current architecture and delivery
+
+## Structure-only review requested 7 November 2026
+
+- Show only the structure while the user reviews navigation: six sidebar links with no expanded child menus. Section pages list their files in compact rows. Files show empty field/column layouts and only related tabs. Targets and month-end remain present.
+- Do not display sample figures, saved client names, inventory quantities, transactions, documents or charts in this review mode. Preserve existing browser data; do not clear storage or delete records. The structure renderer receives no business state and makes no storage writes.
+- Client work, cost work and money records are grouped within Work Files. Supplier Accounts, Supplier Price Lists and Supplier Documents remain under Inventory Control.
+
+## Shell revision agreed 6 November 2026
+
+- Replace the previous seven-section navigation with six clear sections: Business Overview; Work Files; Profit Margin; Targets & Projections; Inventory Control; Review & Month End. Targets and month-end functions must remain accessible.
+- Business Overview contains separate Dashboard, Reports, Notifications and Tasks pages; retain Activity Logs and Red Line Tags as supporting pages.
+- Work Files contains separately routed files, not a row of unrelated tabs: Client Job Files, Upcoming Clients, Client Payments, Running Cost, Operating Cost, Income, Expense, Owner Equity and Cash & Allocation. A client worksheet is the primary input location for client-linked income/direct costs; reports read these same source records.
+- Only related views share tabs: Actual / Projected inside Running Cost and Operating Cost; Payment Register / Chase Payments inside Client Payments. Installation status and payment status remain independent. Payment register includes search, partial installations, paid/partial/awaiting payment and collection status including debt collection.
+- Show Estimated, Actual and Difference at the top of client, cost and profit pages. Retain estimate baselines when actuals arrive; unavailable actuals/estimates must show Pending, not zero savings. Differences compare matching scopes, dates and available records and must be labelled provisional when incomplete.
+- Inventory Control retains every existing warehouse workflow and adds Supplier Accounts as a separately routed shell file. No ledger-backed payable balances may be invented from purchase orders.
+- Add separate Supplier Price Lists and Supplier Documents files under Inventory Control. Capture supplier, document type/reference, version, effective date and expiry; distinguish latest valid price lists from future, expired and superseded copies. Prototype attachments remain browser-local; no automatic product-price import is implied.
+- This revision supersedes the prior placement of all Profit Margin/Money Data sheets as tabs under Business Overview. Keep old deep links working via route aliases and preserve stored data.
 
 ## Profit Margin and Money Data agreed 5 November 2026
 

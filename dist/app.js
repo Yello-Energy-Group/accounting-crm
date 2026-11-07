@@ -2,6 +2,9 @@ import { seed, VERSION, money, preciseMoney, round, monthlyCost, calculateSalesT
 import { createInventoryWorkspace } from './inventory-ui.js';
 import { legacyProjection } from './inventory-domain.js';
 import { createPerformanceWorkspace } from './performance-ui.js';
+import { FILES, resolveRoute } from './shell-routes.js';
+import { createShell } from './shell-ui.js';
+import { createStructureShell } from './structure-ui.js';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,6 +47,7 @@ let state;
 try { const stored = JSON.parse(localStorage.getItem('accounting-crm-demo-v1')); state = stored?.version === VERSION && Array.isArray(stored.periods) && Array.isArray(stored.inventory) ? stored : seed(); } catch { state = seed(); }
 let page = 'overview', controlTab = 'reports', expenseView = 'monthly', reviewView = 'month', inventoryView = 'products', inventorySearch = '', inventoryFilter = 'all', toastTimer, submitDialog;
 let runningTab = 'register', targetTab = 'target', overviewTab = 'summary';
+let shellFile='dashboard',shellDetail='';
 const calculationDrafts = {};
 const initialHeads = ['People', 'Premises', 'Sales & Marketing', 'Vehicles & Travel', 'Systems & Administration', 'Finance & Insurance'];
 state.costHeads ??= [...initialHeads];
@@ -67,23 +71,41 @@ function context() { const p = period(); return `<div class="context-strip"><div
 function panel(title, subtitle, body, extra = '', cls = '') { return `<section class="panel ${cls}"><div class="panel-header"><div><h2>${title}</h2>${subtitle ? `<p>${subtitle}</p>` : ''}</div>${extra}</div>${body}</section>`; }
 function empty(title, detail) { return `<div class="empty-state"><h3>${title}</h3>${detail}</div>`; }
 function navigate() {
-  const key = location.hash.slice(1).split('/')[0];
-  const sub = location.hash.slice(1).split('/')[1];
-  if(key==='overview'&&['summary','profit','money','chasing','income','sources'].includes(sub))overviewTab=sub;
-  page = pages.some(p => p[0] === key) ? key : 'overview';
+  const route=resolveRoute(location.hash);
+  shellFile=route.file;shellDetail=route.detail;page=route.legacy;
   $('#sidebar').classList.remove('open'); $('#menu-toggle').setAttribute('aria-expanded', 'false');
   syncNavigation(); window.scrollTo({ top: 0 });
   render();
 }
 function render() {
-  const current = pages.find(p => p[0] === page), p = period();
-  $('#navigation').innerHTML = pages.map(([id, title, , name]) => `<a href="#${id}" class="nav-item ${id === page ? 'active' : ''}" ${id === page ? 'aria-current="page"' : ''}>${icon(name)}<span>${title}</span>${id === 'control' ? `<span class="nav-badge">${redLines(state, p).length}</span>` : ''}</a>`).join('');
+  const file=FILES[shellFile];
+  $('#navigation').innerHTML=structureUI.navigation(shellFile);
+  $('#breadcrumb-title').textContent=file[1];
+  $('#page-title').textContent=file[0];
+  $('#page-description').textContent=file[2];
+  document.title=file[0]+' · Structure Preview';
+  $('.demo-badge').textContent='STRUCTURE ONLY';
+  $('.page-tools').hidden=true;
+  $('#content').innerHTML=structureUI.render(shellFile,shellDetail);
+  $('.page-footer').innerHTML='<span>Structure preview only · Records and figures hidden</span>';
+}
+// Retained working renderer; business data is not rendered during structure review.
+function renderWorkspace() {
+  const current = [...pages.find(p => p[0] === page)], p = period(),file=FILES[shellFile];
+  current[1]=file[0];current[2]=file[2];
+  if(shellFile==='clients'&&shellDetail){const d=state.performance?.deals.find(d=>d.id===shellDetail);if(d)current[1]=d.client+' · Client Job File';}
+  $('#navigation').innerHTML = shellUI.navigation(shellFile);
   $('#breadcrumb-title').textContent = current[1]; $('#page-title').textContent = current[1]; $('#page-description').textContent = current[2]; document.title = current[1] + ' · Accounting CRM';
   $('#period').innerHTML = state.periods.map(p => `<option value="${p.id}" ${p.id === state.selected ? 'selected' : ''}>${p.label}</option>`).join('');
   $('#period-icon').innerHTML = icon('calendar'); $('#notification-button').innerHTML = icon('bell');
   $('#page-action').innerHTML = icon(current[5]) + current[4];
-  $('#content').innerHTML = (!storageAvailable ? '<div class="notice">Changes are held in this session only. Browser storage is unavailable.</div>' : '') + ({ overview, targets, running: runningCosts, inventory, cash, review, control }[page])();
-  const extras = page==='cash'?['cashrecord','cashheads']:page==='review'?['variances']:page==='control'&&controlTab==='reports'?['runningreport','cashreport','closereport']:[];
+  const topActions={clients:['New client file','deal'],upcoming:['New client file','deal'],tasks:['Add task','task']};
+  if(topActions[shellFile])$('#page-action').textContent=topActions[shellFile][0];
+  if(shellFile==='running')$('#page-action').textContent='Add running cost';
+  $('#page-action').hidden=['workfiles','profitmargin','notifications','activity','redlines','supplieraccounts'].includes(shellFile);
+  $('.period-picker').hidden=!['dashboard','reports','targets','review','cash'].includes(shellFile);
+  $('#content').innerHTML = (!storageAvailable ? '<div class="notice">Changes are held in this session only. Browser storage is unavailable.</div>' : '') + shellUI.render(shellFile,shellDetail);
+  const extras = shellFile==='cash'?['cashrecord','cashheads']:shellFile==='review'?['variances']:[];
   if(extras.length)$('#content').insertAdjacentHTML('beforeend',`<section class="shell-workspaces"><div class="shell-section-heading"><h2>${page==='inventory'?'Inventory workspaces':page==='control'?'Additional report layouts':'Planned workspaces'}</h2><span class="pill neutral">Shell preview · workflows to follow</span></div>${plannedGrid(extras)}</section>`);
 }
 function sectionTabs(group, choices, selected) {
@@ -260,7 +282,7 @@ function addCostHead() {
 }
 function allocate() { modal('Allocate cash',`<p class="dialog-copy">${money(availableCash(state))} is unallocated. This reserves sample cash for planning; it does not make a payment.</p>`+field('name','Allocation name','','text','','maxlength="80" required')+selectField('category','Category',['Suppliers','Operating costs','Inventory','Loan repayments','Owner withdrawals','Reserve'],'Suppliers')+field('amount','Amount (AUD)','','number','','min="0.01" max="1000000000" step="0.01" required'),data=>{const amount=round(Number(data.get('amount'))),name=String(data.get('name')).trim();validateAllocation(state,amount);if(!name)throw new Error('Enter an allocation name.');state.allocations.push({id:crypto.randomUUID(),name,category:data.get('category'),amount});log('Cash allocated',`${money(amount)} reserved for ${name}. No payment recorded.`);},'Allocate cash'); }
 function exportReport(kind='profit') {
-  if(page==='overview'&&['profit','money','chasing'].includes(overviewTab)){performanceUI.export();return;}
+  if(['clients','upcoming','payments','running','operating','income','expenses','equity','gross','final','tasks'].includes(shellFile)){performanceUI.export();return;}
   if(kind==='inventory'){inventoryUI.export();return;}
   const p=period(),m=metrics(p),f=forecast(p);let rows;
   if(kind==='inventory')rows=[['DEMO INVENTORY SNAPSHOT - not accounting valuation'],['SKU','Product','Location','On hand','Reserved','Available','Unit cost AUD','Sample stock value AUD'],...state.inventory.map(i=>[i.id,i.name,i.location,i.onHand,i.reserved,i.onHand-i.reserved,i.cost,round(i.onHand*i.cost)])];
@@ -276,7 +298,7 @@ const actions={
   'apply-calculation':()=>{guardedOpen();const p=period(),plan=targetPlan(),result=calculateSalesTarget(plan,runningTotal());if(result<=0)throw new Error('The calculated sales target must be above zero.');p.target=result;p.targetPlan=structuredClone({...plan,runningCostBasis:runningTotal()});log('Calculated sales target applied',`${p.label}: ${money(result)} using ${methodLabel(plan.method)}. Monthly running-cost basis ${money(runningTotal())}.`);render();toast('Calculation method and monthly target saved.');},
   'edit-target':editTarget,'edit-forecast':editForecast,'edit-cost':el=>editCost(el.dataset.id),'add-cost':()=>editCost(), 'add-product':()=>inventoryUI.addProduct(),'allocate':allocate,
   'expense-view':el=>{expenseView=el.dataset.value;render();},'review-view':el=>{reviewView=el.dataset.value;render();},'inventory-view':el=>{inventoryView=el.dataset.value;render();},'control-tab':el=>{controlTab=el.dataset.value;render();},
-  'open-redlines':()=>{controlTab='redlines';if(page==='control')render();else location.hash='control';},'flag-link':el=>{location.hash=el.dataset.page;},
+  'open-redlines':()=>{location.hash='redlines';},'flag-link':el=>{location.hash=el.dataset.page;},
   'export-profit':()=>exportReport('profit'),'export-projection':()=>exportReport('projection'),'export-inventory':()=>exportReport('inventory'),
   'save-note':()=>{guardedOpen();period().note=$('#review-note').value.trim();log('Review note saved',period().label+': '+(period().note||'Note cleared.'));toast('Review note saved in this browser.');},
   'close-month':()=>{guardedOpen();const p=period(),note=$('#review-note').value;closePeriod(p,note,new Date().toISOString());modal('Close '+p.label,`<p class="dialog-copy">Save the approved actual results for this sample month? Planning edits will be locked. This does not close Gimbla or Xero.</p><p class="dialog-copy"><strong>Revenue ${money(metrics(p).revenue)} · Net profit before tax ${money(metrics(p).net)}</strong></p><p class="dialog-copy">${escape(note)}</p>`,()=>{const s=closePeriod(p,note,new Date().toISOString());p.note=note.trim();p.snapshots.push(s);p.status='closed';p.forecast={revenue:0,directCosts:0,expenses:0,otherIncome:0,interest:0};log('Month closed',`${p.label} · revision ${s.revision}. Approved actual snapshot saved.`);},'Close month');},
@@ -290,12 +312,12 @@ document.addEventListener('click',event=>{const el=event.target.closest('[data-a
 $('#dialog-form').addEventListener('submit',event=>{event.preventDefault();try{submitDialog?.(new FormData(event.currentTarget));$('#dialog').close();render();toast('Saved in this browser demo.');}catch(error){$('#form-error').textContent=error.message;}});
 $('#dialog-close').addEventListener('click',()=>$('#dialog').close());$('#dialog-cancel').addEventListener('click',()=>$('#dialog').close());
 $('#period').addEventListener('change',event=>{state.selected=event.target.value;persist();render();});
-$('#page-action').addEventListener('click',()=>{try{({overview:()=>exportReport('profit'),targets:editTarget,running:()=>editCost(),inventory:()=>inventoryUI.addProduct(),cash:allocate,review:editForecast,control:()=>exportReport('profit')}[page])();}catch(error){toast(error.message);}});
+$('#page-action').addEventListener('click',()=>{try{if(['clients','upcoming'].includes(shellFile)){performanceUI.action('deal');return;}if(shellFile==='tasks'){performanceUI.action('task');return;}if(shellFile==='running'){editCost();return;}if(!['dashboard','reports','targets','inventory','cash','review'].includes(shellFile)){performanceUI.export();return;}({overview:()=>exportReport('profit'),targets:editTarget,running:()=>editCost(),inventory:()=>inventoryUI.addProduct(),cash:allocate,review:editForecast,control:()=>exportReport('profit')}[page])();}catch(error){toast(error.message);}});
 $('#menu-toggle').addEventListener('click',()=>{const open=$('#sidebar').classList.toggle('open');$('#menu-toggle').setAttribute('aria-expanded',String(open));syncNavigation();});
 mobileMedia.addEventListener('change', syncNavigation);
 document.addEventListener('keydown',event=>{if(event.key==='Escape' && !$('#dialog').open){$('#sidebar').classList.remove('open');$('#menu-toggle').setAttribute('aria-expanded','false');syncNavigation();}});
 $('.skip').addEventListener('click',event=>{event.preventDefault();$('#main').focus();});
-$('#notification-button').addEventListener('click',()=>{controlTab='notifications';if(page==='control')render();else location.hash='control';});
+$('#notification-button').addEventListener('click',()=>{location.hash='notifications';});
 $('#demo-info').addEventListener('click',()=>{modal('About this sample workspace','<p class="dialog-copy">This is a working prototype with illustrative business data. Changes are stored in this browser only. No Gimbla, Xero or CRM connection is active.</p><p class="dialog-copy">Inventory uses sample fixed unit costs. Financial results are management figures before income tax. This is not a production ledger, statutory reporting system or secure multi-user audit trail.</p>',()=>{},'Got it');});
 document.addEventListener('change',event=>{if(event.target.matches('[data-check]')){const p=period();if(p.status==='closed')return;p.checks[event.target.dataset.check]=event.target.checked;log('Month review check updated',`${p.label}: ${event.target.dataset.check} ${event.target.checked?'completed':'cleared'}.`);const note=$('#review-note')?.value;if(note!==undefined)p.note=note;persist();render();}if(event.target.id==='inventory-filter'){inventoryFilter=event.target.value;render();}});
 document.addEventListener('input',event=>{if(event.target.id==='inventory-search'){inventorySearch=event.target.value;const position=event.target.selectionStart;render();const input=$('#inventory-search');input.focus();input.setSelectionRange(position,position);}});
@@ -307,7 +329,7 @@ function commitInventory(warehouse) {
   if((latest?.warehouse?.revision||0)!==(state.warehouse?.revision||0))throw new Error('Inventory changed in another tab. Refresh before saving to avoid overwriting it.');
   warehouse.revision=(state.warehouse?.revision||0)+1;
   const event=warehouse.audit[0];
-  const updated={...state,warehouse,inventory:legacyProjection(warehouse),logs:[{at:event.at,actor:event.actor,action:'Inventory: '+event.action,detail:event.detail},...state.logs]};
+  const base=latest||state;const updated={...base,warehouse,inventory:legacyProjection(warehouse),logs:[{at:event.at,actor:event.actor,action:'Inventory: '+event.action,detail:event.detail},...base.logs]};
   try{localStorage.setItem('accounting-crm-demo-v1',JSON.stringify(updated));}catch{throw new Error('Could not save inventory / evidence in this browser. Storage may be full. No stock change was saved; use a smaller attachment or an evidence reference.');}
   state=updated;
 }
@@ -324,5 +346,9 @@ function commitPerformance(performance,action) {
   state=updated;
 }
 const performanceUI=createPerformanceWorkspace({getState:()=>state,commit:commitPerformance,render,toast,modal,field,selectField,panel});
+const shellUI=createShell({getState:()=>state,icon,escape,panel,performance:performanceUI,legacy:{dashboard:overviewDashboard,reports,notifications,activity,redlines,targets,inventory,cash,review}});
+const structureUI=createStructureShell({icon,escape,render});
 state.inventory=legacyProjection(state.warehouse);
 navigate();
+
+

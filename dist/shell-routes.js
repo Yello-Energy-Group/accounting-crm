@@ -1,0 +1,58 @@
+// Routes are files. Related views may use tabs inside a file.
+export const FILES = {
+ business:['Business Overview','Business Overview','Dashboard, Reports, Notifications and Tasks.','grid','overview'],
+ clientworksheet:['Client Worksheet','Work Files','Client income and direct-cost breakdown in one working file.','people','overview'],
+ stock:['Stock & Demand','Inventory Control','On-hand, sold, reserved, available and incoming stock.','box','inventory'],
+ products:['Products & Suppliers','Inventory Control','Product catalogue, SKU details and supplier directory.','box','inventory'],
+ reservations:['Stock Reservations','Inventory Control','Rep holds, confirmed sales and FIFO allocations.','check','inventory'],
+ purchasing:['Purchasing','Inventory Control','Purchase orders, supplier quotes and confirmations.','file','inventory'],
+ receiving:['Receiving','Inventory Control','Packing slips, delivery checks and accepted quantities.','box','inventory'],
+ dispatch:['Picking & Dispatch','Inventory Control','Prepare orders, issue slips and record collection.','box','inventory'],
+ quickissues:['Quick Material Issues','Inventory Control','Fast material pickups and later job allocation.','file','inventory'],
+ returns:['Returns & Adjustments','Inventory Control','Returns, damage, losses and approved write-offs.','file','inventory'],
+ stocktakes:['Stocktakes','Inventory Control','Opening counts, monthly counts and approved variances.','check','inventory'],
+ buying:['Buying Planner','Inventory Control','Demand, shortages, supplier offers and replenishment.','target','inventory'],
+ valuation:['Stock Valuation','Inventory Control','Stock cost reference and accounting reconciliation.','pie','inventory'],
+ evidence:['Evidence & History','Inventory Control','Movement references, attachments and recorded actions.','activity','inventory'],
+ dashboard:['Dashboard','Business Overview','Your business performance and priorities at a glance.','grid','overview'],
+ reports:['Reports','Business Overview','Profit, cost, cash and inventory reports in one place.','file','control'],
+ notifications:['Notifications','Business Overview','Review alerts and updates that need attention.','bell','control'],
+ tasks:['Tasks','Business Overview','Actions, owners and due dates for the team.','check','overview'],
+ activity:['Activity Logs','Business Overview','Review recorded changes across the workspace.','activity','control'],
+ redlines:['Red Line Tags','Business Overview','Review profit, cost and stock exceptions.','alert','control'],
+ workfiles:['Work Files','Work Files','Open a working file to enter and review your numbers.','briefcase','overview'],
+ clients:['Client Job Files','Work Files','One working file per customer / order, with income and the full cost breakdown.','people','overview'],
+ upcoming:['Upcoming Clients','Work Files','Plan upcoming installations and update readiness.','calendar','overview'],
+ payments:['Client Payments','Work Files','Search clients, track payment methods and follow up outstanding amounts.','wallet','overview'],
+ running:['Running Cost','Work Files','Compare recurring cost commitments with recorded actuals.','briefcase','running'],
+ operating:['Operating Cost','Work Files','Compare actual and projected overheads, including prepaid coverage.','pie','overview'],
+ income:['Income','Work Files','OFP, STC and Extras, linked to the client worksheet.','revenue','overview'],
+ expenses:['Expense','Work Files','The source for direct costs, overheads and prepaid schedules.','file','overview'],
+ equity:['Owner Equity','Work Files','Owner contributions and drawings, kept outside profit.','wallet','overview'],
+ cash:['Cash & Allocation','Work Files','Plan cash commitments and reserves.','wallet','cash'],
+ profitmargin:['Profit Margin','Profit Margin','Read the totals from your working files.','trend','overview'],
+ gross:['Gross Profit','Profit Margin','Customer income less Supplier, Wages, Comms, Electrician and Material.','trend','overview'],
+ final:['Final Margin','Profit Margin','Earned income less direct and operating costs, before income tax.','pie','overview'],
+ targets:['Targets & Projections','Targets & Projections','Set monthly sales goals and review the calculation method.','target','targets'],
+ inventory:['Full Inventory Control','Inventory Control','Stock, purchasing, receiving, picking, dispatch and monthly stocktakes.','box','inventory'],
+ supplieraccounts:['Supplier Accounts','Inventory Control','Supplier contacts, purchasing commitments and account reconciliation.','people','inventory'],
+ pricelists:['Supplier Price Lists','Inventory Control','Find the latest valid price list for each supplier.','file','inventory'],
+ supplierdocs:['Supplier Documents','Inventory Control','Price lists, quotes, packing slips, statements and supplier files.','file','inventory'],
+ review:['Review & Month End','Review & Month End','Review the week, close the month and retain approved snapshots.','check','review']
+};
+export const GROUPS = [
+ ['Business Overview','grid',['dashboard','reports','notifications','tasks','activity','redlines']],
+ ['Work Files','briefcase',['workfiles','clients','upcoming','payments','running','operating','income','expenses','equity','cash']],
+ ['Profit Margin','trend',['profitmargin','gross','final']],
+ ['Targets & Projections','target',['targets']],
+ ['Inventory Control','box',['inventory','supplieraccounts','pricelists','supplierdocs']],
+ ['Review & Month End','check',['review']]
+];
+export function resolveRoute(hash) {
+  const [raw,sub]=hash.replace(/^#/,'').split('/');
+  let file=raw||'business';
+  if(raw==='overview')file=({profit:'gross',money:'income',chasing:'payments',income:'dashboard',sources:'reports'})[sub]||'business';
+  if(raw==='control')file=({activity:'activity',notifications:'notifications',redlines:'redlines'})[sub]||'reports';
+  if(!FILES[file])file='business';
+  return {file,detail:file==='clients'?sub||'':'',legacy:FILES[file][4]};
+}
