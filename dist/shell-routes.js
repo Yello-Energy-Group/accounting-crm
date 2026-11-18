@@ -4,6 +4,7 @@ export const FILES = {
  clientworksheet:['Client Worksheet','Work Files','Client income and direct-cost breakdown in one working file.','people','overview'],
  stock:['Stock & Demand','Inventory Control','On-hand, sold, reserved, available and incoming stock.','box','inventory'],
  products:['Products & Suppliers','Inventory Control','Product catalogue, SKU details and supplier directory.','box','inventory'],
+ cataloguereview:['Catalogue Review','Inventory Control','Review product details, units, suppliers and price references before creating SKUs.','file','inventory'],
  reservations:['Stock Reservations','Inventory Control','Rep holds, confirmed sales and FIFO allocations.','check','inventory'],
  purchasing:['Purchasing','Inventory Control','Purchase orders, supplier quotes and confirmations.','file','inventory'],
  receiving:['Receiving','Inventory Control','Packing slips, delivery checks and accepted quantities.','box','inventory'],

@@ -1,3 +1,4 @@
+import {parseCatalogueReview} from './inventory-workspace.js';
 // One warehouse ledger. Commands are atomic: failed validation never mutates the caller.
 const r = n => Math.round((n + Number.EPSILON) * 1000) / 1000;
 const required = (v, label) => { if (!String(v ?? '').trim()) throw new Error(`${label} is required.`); return String(v).trim(); };
@@ -101,8 +102,12 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
       if(w.products.some(p=>p.id.toUpperCase()===id||barcode&&p.barcode===barcode))throw new Error('SKU or barcode already exists.');
       if(w.products.some(p=>p.brand.toLowerCase()===String(input.brand).trim().toLowerCase()&&p.model.toLowerCase()===String(input.model).trim().toLowerCase()&&p.unit===input.unit))throw new Error('That brand, model and stock unit already exists. Use its existing SKU.');
       result={id,name:required(input.name,'Product name'),brand:required(input.brand,'Brand'),model:required(input.model,'Model'),category:required(input.category,'Category'),unit:required(input.unit,'Stock unit'),barcode,location:required(input.location,'Location'),supplier:input.supplier||'',min:qty(input.min,true),target:qty(input.target,true),pack:qty(input.pack),leadDays:qty(input.leadDays,true),cost:qty(input.cost,true),obsolete:!!input.obsolete,serialTracked:!!input.serialTracked};
+      if(!['each','metre','roll','box','pack','kg'].includes(result.unit))throw new Error('Choose a supported stock unit.');
+      if(result.supplier&&!w.suppliers.some(s=>s.id===result.supplier))throw new Error('Choose a valid supplier.');
+      if(input.catalogueSource){if(w.products.some(p=>p.catalogueSource===input.catalogueSource))throw new Error('This source row already has a product.');result.catalogueSource=String(input.catalogueSource);}
       if(result.target<result.min)throw new Error('Target stock must be at least the minimum.');w.products.push(result);break;
     }
+    case 'catalogueReview': {const rows=parseCatalogueReview({format:'inventory-catalogue-review-v1',rows:input.rows,sourceUrl:input.sourceUrl});const merged=new Map((w.catalogueReview||[]).map(x=>[x.sourceRef,x]));rows.forEach(x=>merged.set(x.sourceRef,x));w.catalogueReview=[...merged.values()];result={id:'CATALOGUE',rows:rows.length};break;}
     case 'updateProduct': {
       const p=product(w,input.sku),barcode=String(input.barcode||'').trim(),brand=required(input.brand,'Brand'),model=required(input.model,'Model');
       if(barcode&&w.products.some(x=>x.id!==p.id&&x.barcode===barcode))throw new Error('Barcode already belongs to another SKU.');

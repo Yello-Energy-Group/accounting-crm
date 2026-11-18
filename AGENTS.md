@@ -29,6 +29,23 @@ Readability takes priority over fitting more columns onscreen. The user could no
 
 ## Current architecture and delivery
 
+## Inventory Management activation — 18 November 2026
+
+- User asked to build Inventory Management first. Inventory Control boards now use the working warehouse UI; all financial sections remain structure-only. Preserve the six-heading dropdown navigation and compact, readable rows.
+- Active warehouse data uses a separate browser-local key `accounting-crm-inventory-v1`. New workspaces start empty, without invented sample products or opening stock. Preserve prior financial data and legacy warehouse records; recover earlier manually edited warehouse data when present. No shared database or production permission system is implied.
+- Cost Cut File in Google Drive, Inventory - New tab, is the user-identified catalogue source. Read-only inspection found 277 populated rows across 14 categories, with 48 rows missing model, supplier and price, plus one additional missing supplier. Descriptions sometimes occupy the brand column. It is a product/price list, not verified on-hand stock.
+- Catalogue review imports are staged; source rows cannot create quantities. Require review of SKU/model, brand, stock unit, supplier and verified ex-GST unit cost before creating products. Do not guess missing fields or treat unverified source prices as accounting valuation costs. Opening quantities require evidenced stocktake approval or receiving.
+- Commercial source data stays outside deployed assets and GitHub; deliver a local review file for browser-local loading. Do not edit the Drive source or claim continuous synchronization.
+
+## Hard rule: weekly Running Cost review notifications — 15 November 2026
+
+- When Running Cost is built, every cost head/category whose weekly cost increases OR decreases compared with the previous comparable week must generate an end-of-week notification to review that head. Both directions are mandatory; do not suppress small changes with a minimum amount or percentage threshold.
+- Show the head, reporting week, previous weekly cost, current weekly cost, increase/decrease and a direct link to review the head. Grouping alerts into one weekly review is allowed only if every changed head remains individually listed.
+- Compare like-for-like actual weekly costs using consistent coverage/prepaid allocations, rather than treating an irregular payment date as a cost change. Keep projected-cost comparisons separate and clearly labelled.
+- Missing or incomplete weeks must be marked as needing data review, never treated as zero cost or a saving. If the previous cost is zero, show the amount change without an undefined percentage.
+- Use the Australia/Sydney reporting week and end-of-week boundary. Record notification/review status and avoid duplicate notifications for the same head, week and comparison revision.
+- This is a mandatory future implementation requirement. Recording it here does not mean scheduled notifications are already implemented in the structure-only shell.
+
 ## Structure-only review requested 7 November 2026
 
 - Follow-up navigation preference: each of the six sidebar headings now expands a dropdown of direct board links. Keep one section open at a time, retain an All boards link to its section index, and keep all pages structure-only. Month End, target calculation/projections and Chase Payments have direct deep links.

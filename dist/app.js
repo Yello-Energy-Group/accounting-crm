@@ -5,6 +5,7 @@ import { createPerformanceWorkspace } from './performance-ui.js';
 import { FILES, resolveRoute } from './shell-routes.js';
 import { createShell } from './shell-ui.js';
 import { createStructureShell } from './structure-ui.js';
+import {INVENTORY_KEY,inventoryWorkspace} from './inventory-workspace.js';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,6 +49,8 @@ try { const stored = JSON.parse(localStorage.getItem('accounting-crm-demo-v1'));
 let page = 'overview', controlTab = 'reports', expenseView = 'monthly', reviewView = 'month', inventoryView = 'products', inventorySearch = '', inventoryFilter = 'all', toastTimer, submitDialog;
 let runningTab = 'register', targetTab = 'target', overviewTab = 'summary';
 let shellFile='dashboard',shellDetail='';
+let savedInventory;try{savedInventory=JSON.parse(localStorage.getItem(INVENTORY_KEY));}catch{}
+const inventoryRoot={warehouse:inventoryWorkspace(savedInventory,state.warehouse)};
 const calculationDrafts = {};
 const initialHeads = ['People', 'Premises', 'Sales & Marketing', 'Vehicles & Travel', 'Systems & Administration', 'Finance & Insurance'];
 state.costHeads ??= [...initialHeads];
@@ -79,15 +82,16 @@ function navigate() {
 }
 function render() {
   const file=FILES[shellFile];
+  const workingInventory=file[1]==='Inventory Control';
   $('#navigation').innerHTML=structureUI.navigation(shellFile,shellDetail);
   $('#breadcrumb-title').textContent=file[1];
   $('#page-title').textContent=file[0];
   $('#page-description').textContent=file[2];
-  document.title=file[0]+' · Structure Preview';
-  $('.demo-badge').textContent='STRUCTURE ONLY';
+  document.title=file[0]+(workingInventory?' · Inventory Management':' · Structure Preview');
+  $('.demo-badge').textContent=workingInventory?'INVENTORY PROTOTYPE':'STRUCTURE ONLY';
   $('.page-tools').hidden=true;
-  $('#content').innerHTML=structureUI.render(shellFile,shellDetail);
-  $('.page-footer').innerHTML='<span>Structure preview only · Records and figures hidden</span>';
+  $('#content').innerHTML=workingInventory?(['pricelists','supplierdocs'].includes(shellFile)?performanceUI.file(shellFile):inventoryUI.render(shellFile)):structureUI.render(shellFile,shellDetail);
+  $('.page-footer').innerHTML=workingInventory?'<span>Inventory saved in this browser · Not shared or connected to accounting / Sales CRM</span>':'<span>Structure preview only · Records and figures hidden</span>';
 }
 // Retained working renderer; business data is not rendered during structure review.
 function renderWorkspace() {
@@ -333,7 +337,14 @@ function commitInventory(warehouse) {
   try{localStorage.setItem('accounting-crm-demo-v1',JSON.stringify(updated));}catch{throw new Error('Could not save inventory / evidence in this browser. Storage may be full. No stock change was saved; use a smaller attachment or an evidence reference.');}
   state=updated;
 }
-const inventoryUI=createInventoryWorkspace({getState:()=>state,commit:commitInventory,render,toast});
+function commitWorkingInventory(warehouse){
+  let latest;try{latest=JSON.parse(localStorage.getItem(INVENTORY_KEY));}catch{throw new Error('Cannot read warehouse storage. Nothing was saved.');}
+  if(latest&&(latest.revision||0)!==(inventoryRoot.warehouse.revision||0))throw new Error('Inventory changed in another tab. Refresh before saving.');
+  warehouse.revision=(inventoryRoot.warehouse.revision||0)+1;
+  try{localStorage.setItem(INVENTORY_KEY,JSON.stringify(warehouse));}catch{throw new Error('Browser storage is full or unavailable. Nothing was saved; use smaller evidence or a reference.');}
+  inventoryRoot.warehouse=warehouse;
+}
+const inventoryUI=createInventoryWorkspace({getState:()=>inventoryRoot,commit:commitWorkingInventory,render,toast,startEmpty:true});
 function commitPerformance(performance,action) {
   let latest;
   try { latest=JSON.parse(localStorage.getItem('accounting-crm-demo-v1')); }
@@ -345,10 +356,9 @@ function commitPerformance(performance,action) {
   catch {throw new Error('Browser storage is full or unavailable. No workbook change was saved.');}
   state=updated;
 }
-const performanceUI=createPerformanceWorkspace({getState:()=>state,commit:commitPerformance,render,toast,modal,field,selectField,panel});
+const performanceUI=createPerformanceWorkspace({getState:()=>({...state,warehouse:inventoryRoot.warehouse}),commit:commitPerformance,render,toast,modal,field,selectField,panel});
 const shellUI=createShell({getState:()=>state,icon,escape,panel,performance:performanceUI,legacy:{dashboard:overviewDashboard,reports,notifications,activity,redlines,targets,inventory,cash,review}});
 const structureUI=createStructureShell({icon,escape,render});
-state.inventory=legacyProjection(state.warehouse);
 navigate();
 
 
