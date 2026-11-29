@@ -20,6 +20,10 @@ Keep agreed rules, current status and pending decisions in this file as each sec
 - Keep all Direct Cost entries together under 200–349. Suppliers belongs here once. Match supplier payments to the original bill so each job cost is counted once.
 - Show commissions by rep, job labour by electrician or technician, and wages and super separately by employee.
 
+### Cash Management
+
+Cash Income and Bank Income record how customer money was received. Link the receipt to the original transaction and its income head so margin reports count the sale once. Treat a subsequent deposit of recorded cash as an internal transfer. Entry codes are pending agreement.
+
 ### Locked entries
 
 | Head or group | Codes and entries |
