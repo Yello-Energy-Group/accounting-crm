@@ -75,6 +75,10 @@ Readability takes priority over fitting more columns onscreen. The user could no
 - Catalogue review imports are staged; source rows cannot create quantities. Require review of SKU/model, brand, stock unit, supplier and verified ex-GST unit cost before creating products. Do not guess missing fields or treat unverified source prices as accounting valuation costs. Opening quantities require evidenced stocktake approval or receiving.
 - Commercial source data stays outside deployed assets and GitHub; deliver a local review file for browser-local loading. Do not edit the Drive source or claim continuous synchronization.
 
+## Next session — Running Cost
+
+Start with the populated Running Cost tab in the Accounting CRM spreadsheet. Review its cost categories, frequency and annual, monthly and weekly cost fields with Vick.
+
 ## Hard rule: weekly Running Cost review notifications — 15 November 2026
 
 - When Running Cost is built, every cost head/category whose weekly cost increases OR decreases compared with the previous comparable week must generate an end-of-week notification to review that head. Both directions are mandatory; do not suppress small changes with a minimum amount or percentage threshold.
