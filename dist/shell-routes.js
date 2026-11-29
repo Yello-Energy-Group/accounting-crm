@@ -16,6 +16,14 @@ export const FILES = {
  valuation:['Stock Valuation','Inventory Control','Stock cost reference and accounting reconciliation.','pie','inventory'],
  evidence:['Evidence & History','Inventory Control','Movement references, attachments and recorded actions.','activity','inventory'],
  dashboard:['Dashboard','Business Overview','Your business performance and priorities at a glance.','grid','overview'],
+ salesperformance:['Sales & Installation Performance','Management Accounting','Legacy link to sales forecasting and installed profit reporting.','trend','overview'],
+ management:['Management Accounting','Management Accounting','Forecast profit, review installed results and set profitable sales targets.','trend','overview'],
+ salesforecast:['Sales Profit Forecast','Management Accounting','Expected GP and net profit from confirmed sales against budgeted operating costs.','trend','overview'],
+ profitloss:['Monthly Profit & Loss','Management Accounting','Installed work: original estimate, latest forecast and final actual GP and net profit.','pie','overview'],
+ sources:['Source Management','Source Management','Chart of Accounts, Running Cost, bank statement review and source documents.','file','overview'],
+ accounts:['Chart of Accounts','Source Management','Review locked account heads and their approved reporting classification.','file','overview'],
+ bankreview:['Bank Statement Review','Source Management','Tally statement lines against supporting records; review unmatched items.','wallet','overview'],
+ sourcedocs:['Source Documents','Source Management','Register supporting source files, coverage and review status.','file','overview'],
  reports:['Reports','Business Overview','Profit, cost, cash and inventory reports in one place.','file','control'],
  notifications:['Notifications','Business Overview','Review alerts and updates that need attention.','bell','control'],
  tasks:['Tasks','Business Overview','Actions, owners and due dates for the team.','check','overview'],
@@ -25,16 +33,16 @@ export const FILES = {
  clients:['Client Job Files','Work Files','One working file per customer / order, with income and the full cost breakdown.','people','overview'],
  upcoming:['Upcoming Clients','Work Files','Plan upcoming installations and update readiness.','calendar','overview'],
  payments:['Client Payments','Work Files','Search clients, track payment methods and follow up outstanding amounts.','wallet','overview'],
- running:['Running Cost','Work Files','Compare recurring cost commitments with recorded actuals.','briefcase','running'],
+ running:['Running Cost','Source Management','Compare recurring cost commitments with recorded actuals.','briefcase','running'],
  operating:['Operating Cost','Work Files','Compare actual and projected overheads, including prepaid coverage.','pie','overview'],
  income:['Income','Work Files','OFP, STC and Extras, linked to the client worksheet.','revenue','overview'],
  expenses:['Expense','Work Files','The source for direct costs, overheads and prepaid schedules.','file','overview'],
  equity:['Owner Equity','Work Files','Owner contributions and drawings, kept outside profit.','wallet','overview'],
  cash:['Cash & Allocation','Work Files','Plan cash commitments and reserves.','wallet','cash'],
- profitmargin:['Profit Margin','Profit Margin','Read the totals from your working files.','trend','overview'],
- gross:['Gross Profit','Profit Margin','Customer income less Supplier, Wages, Comms, Electrician and Material.','trend','overview'],
- final:['Final Margin','Profit Margin','Earned income less direct and operating costs, before income tax.','pie','overview'],
- targets:['Targets & Projections','Targets & Projections','Set monthly sales goals and review the calculation method.','target','targets'],
+ profitmargin:['Profit Margin','Management Accounting','Read the totals from your working files.','trend','overview'],
+ gross:['Gross Profit','Management Accounting','Customer income less Supplier, Wages, Comms, Electrician and Material.','trend','overview'],
+ final:['Final Margin','Management Accounting','Earned income less direct and operating costs, before income tax.','pie','overview'],
+ targets:['Break-even & Sales Targets','Management Accounting','Set weekly and monthly sales goals from costs, margins and desired net profit.','target','targets'],
  inventory:['Full Inventory Control','Inventory Control','Stock, purchasing, receiving, picking, dispatch and monthly stocktakes.','box','inventory'],
  supplieraccounts:['Supplier Accounts','Inventory Control','Supplier contacts, purchasing commitments and account reconciliation.','people','inventory'],
  pricelists:['Supplier Price Lists','Inventory Control','Find the latest valid price list for each supplier.','file','inventory'],
@@ -43,15 +51,17 @@ export const FILES = {
 };
 export const GROUPS = [
  ['Business Overview','grid',['dashboard','reports','notifications','tasks','activity','redlines']],
- ['Work Files','briefcase',['workfiles','clients','upcoming','payments','running','operating','income','expenses','equity','cash']],
- ['Profit Margin','trend',['profitmargin','gross','final']],
- ['Targets & Projections','target',['targets']],
+ ['Work Files','briefcase',['workfiles','clients','upcoming','payments','operating','income','expenses','equity','cash']],
+ ['Management Accounting','trend',['management','salesforecast','profitloss','targets']],
+ ['Source Management','file',['sources','accounts','running','bankreview','sourcedocs']],
  ['Inventory Control','box',['inventory','supplieraccounts','pricelists','supplierdocs']],
  ['Review & Month End','check',['review']]
 ];
 export function resolveRoute(hash) {
   const [raw,sub]=hash.replace(/^#/,'').split('/');
   let file=raw||'business';
+  if(raw==='salesperformance')file=sub==='installed'?'profitloss':'salesforecast';
+  if(raw==='profitmargin')file='management';
   if(raw==='overview')file=({profit:'gross',money:'income',chasing:'payments',income:'dashboard',sources:'reports'})[sub]||'business';
   if(raw==='control')file=({activity:'activity',notifications:'notifications',redlines:'redlines'})[sub]||'reports';
   if(!FILES[file])file='business';

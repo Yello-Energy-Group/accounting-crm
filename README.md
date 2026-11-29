@@ -15,19 +15,18 @@ Open `http://127.0.0.1:4173`. Run calculation and workflow checks with `node --t
 
 ### Sections
 
-- Business Overview: actual revenue, direct costs, expense heads, GP and net profit before income tax.
-- Targets & Projections: monthly targets, calculation methods, remaining-month forecasts and a Sales CRM link shell.
-- Running Costs: a separate section for cost heads, recurring items, fixed/variable classification, weekly/monthly/yearly budgets and source assumptions.
-- Inventory: Stock & Demand, products/suppliers, FIFO sales allocations, rep holds, purchasing/quote checks, receiving/evidence, warehouse slips/dispatch, quick issues, returns/adjustments, stocktakes, buying planner, provisional valuation and history.
-- Cash & Allocation: planning commitments against a sample cash balance.
-- Review & Close: weekly sample actuals, month-close checklist, commentary and versioned actual snapshots.
-- Control Performance: CSV reports, local activity logs, in-app notifications and red line tags.
+- Business Overview: Dashboard, Reports, Notifications, Tasks, Activity Logs and Red Line Tags.
+- Work Files: client worksheets, upcoming clients, payments/chasing, operating costs, income, expenses, equity and cash allocation.
+- Management Accounting: **Sales Profit Forecast**, **Monthly Profit & Loss**, **Break-even & Sales Targets** — separate boards with weekly/monthly tracking, GP, net profit before tax, median/average prices and target layouts.
+- Source Management: **Chart of Accounts**, **Running Cost**, **Bank Statement Review**, **Source Documents**.
+- Inventory Control: existing working warehouse and supplier boards.
+- Review & Month End: weekly review, close checklist and close history.
 
-Cash records and additional financial report layouts remain shell-ready areas. The target calculator supports manual, sales volume, daily sales and cost/profit planning methods. Inventory now has browser-local workflows; see [inventory build notes](docs/inventory-build.md) and [agent instructions](AGENTS.md).
+The new financial boards are **structure only**: no populated data, live connections or new calculations. Work Management's Sales Management and Job Management are the planned sales and installation sources. Direct versus operating cost classification is the next review. See the [Management Accounting specification and rules](docs/management-accounting.md), [inventory build notes](docs/inventory-build.md) and [agent instructions](AGENTS.md).
 
 ### Current limits
 
-All figures are illustrative. Changes persist in browser local storage, separately for each browser and origin. This is not a production database, authenticated multi-user app or tamper-resistant audit log. Gimbla, Xero and Sales CRM integrations are not connected. No payments, accounting entries, BAS, payroll or reconciliation are performed.
+Financial shell pages hide saved records and figures without changing browser storage. Working inventory changes persist locally, separately for each browser and origin. This is not a production database, authenticated multi-user app or tamper-resistant audit log. Gimbla, Xero, Work Management and Sales CRM integrations are not connected. No payments, accounting entries, BAS, payroll or bank reconciliation are performed.
 
 Inventory uses a browser-local batch ledger with provisional purchase-cost references and bin transfers. Shared storage, authenticated warehouse roles, full accounting valuation/landed costs and CRM field contracts remain future work. Photo/PDF evidence stays in this browser, with quota checks. Stock movements do not post accounting cost of sales. Financial results use seeded accrual totals, not imported source data. Net profit is labelled before income tax. Weekly/yearly expense equivalents are clearly distinguished from recorded actuals.
 

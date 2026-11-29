@@ -8,6 +8,22 @@ Business performance, planning and product inventory control. Gimbla or Xero is 
 
 Keep agreed rules, current status and pending decisions in this file as each section is reviewed.
 
+## Management Accounting and Source Management — 29 November 2026
+
+This agreement supersedes earlier navigation placements and the combined Sales & Installation Performance board. See [Management Accounting specification](docs/management-accounting.md).
+
+- Keep six expandable sidebar sections: Business Overview, Work Files, Management Accounting, Source Management, Inventory Control, Review & Month End. Management Accounting has three separate boards: Sales Profit Forecast; Monthly Profit & Loss; Break-even & Sales Targets. Weekly/Monthly views are related tabs within the profit boards. Preserve old target, profit and month-end links and all stored data.
+- Source Management contains Chart of Accounts, Running Cost, Bank Statement Review and Source Documents. Moving the Running Cost link must not move or duplicate its records. Bank statement tallying is planned management review, not a replacement official bank reconciliation or ledger. No actual imports or integrations in this shell step.
+- Management formulas: Total Sales Price minus Direct Cost equals Gross Profit; Gross Profit minus Operating Cost equals Net Profit. Label management net profit before income tax. Review all relevant period expenses and classification before treating it as final. Never subtract the same cost as both direct and operating. Running Cost is a budget/source register, not an extra expense on top of actual expenses.
+- Sales Profit Forecast reads Work Management → Sales Management. It compares estimated job GP with the period's operating-cost budget to show forecast net profit/shortfall from booked sales. This is a planning scenario, not actual earned period profit. Preserve sales dates and expected installation dates.
+- Monthly Profit & Loss reads Work Management → Job Management, with reviewed revenue and matched job/period costs. Installation alone does not confirm all income recognition or cost completeness. Partial installations require an explicit valuation rule; no automatic full-order revenue. Sales and installation views must not double-count an order.
+- Preserve Original Estimate, Latest Forecast, Actual and Difference. Latest Forecast combines known actuals plus remaining estimates, replacing each estimate once. Show missing actuals as Pending; mark incomplete results provisional. Finalise through Month End only after completeness and review. Changes after closing need a recorded revision, not silent overwrite.
+- Track weekly/monthly sales and install counts, value, GP, GP %, net profit, net margin, median sales price, average sales price, GP per order/install, cost coverage, target variances and break-even gaps. Treat “Mediam” as median (middle order price), display average separately; confirm pricing scope before implementation. Never substitute median for average in revenue/count mathematics. Compare matching cohorts, units, periods and tax basis; do not spread overhead once per job and then subtract it again at period level.
+- Break-even & Sales Targets retains the existing targets/calculation/projections routes. Set desired net profit, cost budget, sales/installation volume and margin guardrails; prepare approved, versioned targets for Sales CRM. Handover is a shell only, not connected or sent. Account for sales-to-install lead times so booked targets do not imply immediate realised profit.
+- Break-even uses contribution (sales less variable costs) to cover fixed costs. Direct/operating and fixed/variable are different classifications. Do not substitute GP % for contribution % without reviewing costs. Required sales = (fixed costs + desired pre-tax profit) / contribution ratio, with a valid positive denominator. Counts round up; product mix, margin assumptions and capacity must be explicit. Better margins can reduce required sales/install counts; raw turnover targets alone are insufficient.
+- Next review: revise direct versus operating cost mapping with Vick using the locked Chart of Accounts, then review fixed/variable behaviour. Do not change account codes or silently classify costs now. Keep weekly Running Cost notification rules below mandatory.
+- This step is a local, structure-only implementation and GitHub handover. No financial calculations, source data uploads, bank feed, CRM connection, scheduled alerts or deployment is implied. Keep commercial bank/accounting records outside tracked assets.
+
 ## Chart of Accounts
 
 **Locked on 29 November 2026.** Vick and Patrick can track changes to this section in GitHub. The approved list of heads and individual entries is in the [Heads sheet](https://docs.google.com/spreadsheets/d/1GikQ58TvYpERoebWlcBsmtScVWOTL3iRn38ic6qOIPo/edit#gid=0).
@@ -75,9 +91,14 @@ Readability takes priority over fitting more columns onscreen. The user could no
 - Catalogue review imports are staged; source rows cannot create quantities. Require review of SKU/model, brand, stock unit, supplier and verified ex-GST unit cost before creating products. Do not guess missing fields or treat unverified source prices as accounting valuation costs. Opening quantities require evidenced stocktake approval or receiving.
 - Commercial source data stays outside deployed assets and GitHub; deliver a local review file for browser-local loading. Do not edit the Drive source or claim continuous synchronization.
 
-## Next session — Running Cost
+## Sales & Installation Performance shell — 29 November 2026
 
-Start with the populated Running Cost tab in the Accounting CRM spreadsheet. Review its cost categories, frequency and annual, monthly and weekly cost fields with Vick.
+- Vick reports that Chart of Accounts is set and Running Cost has been uploaded. Next review is monthly sales and installed orders. Build the shell first; no calculations, imports, live connections or business data entry in this step. Keep this work local before bringing up the software.
+- Add Sales & Installation Performance under Business Overview with related Sales This Month and Installed This Month views. Preserve all other boards, locked account heads and stored data.
+- Show empty layouts for target, actual to date, difference, progress and forecast; counts, order values and GP; client/order rows; and outstanding installation backlog. Do not show invented numbers or imply forecasts already work.
+- Sales period uses sale confirmation date; installed period uses completion date and may include earlier-month sales. Keep partial installations separate. Never add sold and installed values as separate income, or infer either from a bank receipt.
+- Source confirmed by Vick: Work Management contains both Sales Management (sales data) and Job Management (installation data). This board reads those sources when integration is built; do not create duplicate sales or installation entry registers here. Link their records by a shared order reference, with exact field mapping pending review. No integration is active in this shell.
+- Client Job Files supply cost breakdowns and Targets supply goals. Payment collections stay separate. Confirmed-sale criteria, partial-completion valuation, cost completeness and profit rules remain pending review before implementation.
 
 ## Hard rule: weekly Running Cost review notifications — 15 November 2026
 
