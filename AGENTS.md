@@ -28,13 +28,16 @@ This agreement supersedes earlier navigation placements and the combined Sales &
 
 ### Running Cost review and new-entry tally contract — 29 November 2026
 
-- Live Heads/Running Cost review is documented in [Source tally rules](docs/source-tally-rules.md). The source already has Direct/Operating classification; do not treat it as missing or all overhead. Keep it separate from Fixed/Variable, Frequency and budget confidence. Source data and locked codes were not edited.
-- Main review exceptions: commissions conflict with locked Direct classification; whole loan repayments need principal/interest/fee splitting; Material/Purchase categories are blank and mixed-purpose; wage packages need wage/super decomposition and verified employee identities; ASIC lacks a clear approved destination; Grid/CER/NETCC and HCF need purpose evidence. Do not assert these unresolved recommendations are approved source corrections.
+- Live Heads/Running Cost review is documented in [Source tally rules](docs/source-tally-rules.md). The initial review was read-only; subsequent owner-approved changes are listed below. The source already has Direct/Operating classification; do not treat it as missing or all overhead. Keep it separate from Fixed/Variable, Frequency and budget confidence. Existing locked codes remain unchanged.
+- Owner decisions applied after the initial review: Rep Commissions → Direct Cost; Material → one existing head 240 with client-level cost attribution; Grid/CER/NETCC → Operating under existing source grouping (no optional Rebate Cost head created); HCF → Insurance. Loan lines → Suspense pending lender statements; keep full cash commitments and provisional profit, not zero expense. Do not reopen these agreed classifications as unresolved.
+- Wages/classifications remain accepted and unchanged. Vick will identify super payments recorded as paid Yello Marketing during later reconciliation. Match only identified transactions and employee records; do not auto-classify every Yello Marketing payment or count super twice.
+- Vick approved ASIC within Taxation. Added ASIC Fees 874 under that parent to live Heads; existing locked codes unchanged. ASIC remains an Operating fee expense for GP/net-profit reporting, unlike PAYG/GST/company-tax settlements. Reporting treatment is independent of parent-group label.
+- Remaining points: mixed-period Final Total; separate Purchase line still unclassified; invoice/job matching and duplicate prevention; prepaid coverage dates; loan statements and later employee/source identity matching. No source amount/budget formula was changed in this decision pass.
 - Never use the source mixed-period Final Total: it adds annual, monthly and weekly equivalents. Use one reporting basis and source control at a time. Commercial totals and detailed row review remain outside GitHub. Bank statements were not individually re-tallied in this review.
 - Match expense lines to approved heads and original documents, with stable party/job/coverage identifiers, explicit tax basis and split totals. Ranges are parent groups, not invented child codes. Do not duplicate invoices via bank settlements, allowances via actual job costs, stock purchases via issues, or wage packages via repeated super/PAYGW payments.
 - Every future import/manual entry must flag unknown parties, unmatched heads, conflicting treatment, new recurring commitments or missing evidence into New Entry Review. A new merchant does not automatically need a new head. Preserve unresolved amounts/completeness; no silent zero or invented classification. Finalisation requires resolved source controls and reviewed costs.
 - Record new-entry reviewer/status, source link, proposed mapping, reason and effective version. Vick approves new heads/changed locked codes. Add a recurring-cost budget only after checking existing coverage. Apply approved mapping/reprocessing once and retain history. New-entry notifications are specified, not active; preserve the separate weekly Running Cost change notification rule.
-- Next step is owner review of identified exceptions and identities, not invention of account codes or silent edits to the live spreadsheet. The Approved Heads / New Entry Review UI remains shell only.
+- Follow the current owner decisions in Source tally rules. Later reconciliation/identity review remains pending where noted. The Approved Heads / New Entry Review UI remains shell only; the live source changes above do not implement imports or calculations.
 
 **Locked on 29 November 2026.** Vick and Patrick can track changes to this section in GitHub. The approved list of heads and individual entries is in the [Heads sheet](https://docs.google.com/spreadsheets/d/1GikQ58TvYpERoebWlcBsmtScVWOTL3iRn38ic6qOIPo/edit#gid=0).
 
@@ -65,6 +68,7 @@ Under Income (100–125), OFP Income (101), Extra Income (102) and Other Income 
 | Employees 370–414 | Wage/super code pairs are Anil 371/386, Venus 372/387, Vick 373/388, Reginald 374/389, Jaya 375/390, Frank 376/391 and Noor 377/392. |
 | Business Loans 820–869 | Match repayments to lender records and split principal, interest and fees. |
 | Taxation 870–894 | 871 PAYG Tax, 872 GST Tax, 873 Company Tax |
+| Taxation fee entry approved after review | 874 ASIC Fees; operating expense treatment under Taxation grouping |
 
 **Handover status.** The operational structure is agreed. Ledger and liability mapping is deferred. When that work starts, reference the existing entries. Gimbla or Xero holds the official ledger codes. The 700–799 block is available for future use.
 
