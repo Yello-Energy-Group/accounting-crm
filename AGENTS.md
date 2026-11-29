@@ -22,7 +22,7 @@ Keep agreed rules, current status and pending decisions in this file as each sec
 
 ### Income receipts
 
-Under Income (100–125), OFP Income (101), Extra Income (102) and Other Income (103) each have two receipt methods: Cash and Bank. Assign each receipt to one income type and one method. At Income, sum the three Cash subtotals and the three Bank subtotals for the same period. Total receipts equals total Cash plus total Bank. A later deposit of cash already received is an internal transfer. Margin reports use the earned income record.
+Under Income (100–125), OFP Income (101), Extra Income (102) and Other Income (103) each have two receipt methods: Cash and Bank. Assign each receipt to one income type and one method. At Income, sum the three Cash subtotals and the three Bank subtotals for the same period. Total receipts equals total Cash plus total Bank. A later deposit of cash already received is an internal transfer. Margin reports use the earned income record. Defer GST rules and mapping for income receipts until a later review.
 
 ### Locked entries
 
