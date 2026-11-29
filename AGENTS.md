@@ -4,6 +4,40 @@
 
 Business performance, planning and product inventory control. Gimbla or Xero is the accounting source of truth; Sales CRM owns sales opportunities/orders. No BAS, payroll, bank reconciliation or daily accounting ledger entry. Keep navy #142D4E, teal #087F8C, background #F3F7FA and white surfaces. Preserve existing financial and inventory workflows and data while adopting the navigation agreed below.
 
+## Developer handover
+
+Keep agreed rules, current status and pending decisions in this file as each section is reviewed.
+
+## Chart of Accounts
+
+**Locked on 29 November 2026.** Vick and Patrick can track changes to this section in GitHub. The approved list of heads and individual entries is in the [Heads sheet](https://docs.google.com/spreadsheets/d/1GikQ58TvYpERoebWlcBsmtScVWOTL3iRn38ic6qOIPo/edit#gid=0).
+
+### Hard rules
+
+- Use the heads from the two tallied BAS quarters with Vick’s corrections. Get Vick’s approval before adding heads or changing locked codes.
+- Give each active entry one unique code and one row under its parent. Identify it by parent and code. Row numbers can change.
+- Start classifications on round hundreds. Revenue uses 100–199, Expenses 200–699, Liabilities 700–899 and Owner Equity 900–999. Aim to stay below 1000. The highest allocated number is 920.
+- Keep all Direct Cost entries together under 200–349. Suppliers belongs here once. Match supplier payments to the original bill so each job cost is counted once.
+- Show commissions by rep, job labour by electrician or technician, and wages and super separately by employee.
+
+### Locked entries
+
+| Head or group | Codes and entries |
+|---|---|
+| Income 100–125 | 101 OFP Income, 102 Extra Income, 103 Other Income |
+| STC Income 131–160 | 132 STC Supplier, 133 STC Yello |
+| Direct Cost → 201 Suppliers | 202 OSW, 203 Achievers, 204 Solar Juice, 205 Go Solar, 206 Energy Spurt, 207 Solmart, 208 Sol Distribution, 215 CES, 216 Maxel, 217 NES, 225 Cables, 240 Material |
+| Electricians and Technicians 250–269 | 250 Matt, 251 Scott, 252 James |
+| Rep Commissions 270–289 | 270 Nathan, 271 Jack, 272 Phillip, 273 Jaya, 274 Vick, 275 Frank, 276 Sam, 277 Reginald |
+| Equipment Hire 290–309 | 290 covers all equipment hired for a job, including scissor lifts |
+| Reserved ranges | 310–329 for future cable entries and 330–349 for future material entries. Active codes are 225 and 240 under Suppliers. |
+| Contractor 350–369 | General operating support. Job-specific electrician and technician invoices go under Direct Cost. |
+| Employees 370–414 | Wage/super code pairs are Anil 371/386, Venus 372/387, Vick 373/388, Reginald 374/389, Jaya 375/390, Frank 376/391 and Noor 377/392. |
+| Business Loans 820–869 | Match repayments to lender records and split principal, interest and fees. |
+| Taxation 870–894 | 871 PAYG Tax, 872 GST Tax, 873 Company Tax |
+
+**Handover status.** The operational structure is agreed. Ledger and liability mapping is deferred. When that work starts, reference the existing entries. Gimbla or Xero holds the official ledger codes. The 700–799 block is available for future use.
+
 ## Inventory requirements agreed with the user, 3 November 2026
 
 - Inventory is product-generic, not tied to solar industry. Product group/category, brand, exact model, unique SKU, barcode, unit and supplier are separate fields. Include small materials, consumables and packaging/unit conversions where configured.
