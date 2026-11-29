@@ -22,7 +22,7 @@ Open `http://127.0.0.1:4173`. Run calculation and workflow checks with `node --t
 - Inventory Control: existing working warehouse and supplier boards.
 - Review & Month End: weekly review, close checklist and close history.
 
-The new financial boards are **structure only**: no populated data, live connections or new calculations. Work Management's Sales Management and Job Management are the planned sales and installation sources. Direct versus operating cost classification is the next review. See the [Management Accounting specification and rules](docs/management-accounting.md), [inventory build notes](docs/inventory-build.md) and [agent instructions](AGENTS.md).
+The new financial boards are **structure only**: no populated data, live connections or new calculations. Work Management's Sales Management and Job Management are the planned sales and installation sources. Running Cost already separates direct and operating costs; its [Heads matching review and new-entry rules](docs/source-tally-rules.md) identify exceptions still needing owner review. See the [Management Accounting specification and rules](docs/management-accounting.md), [inventory build notes](docs/inventory-build.md) and [agent instructions](AGENTS.md).
 
 ### Current limits
 

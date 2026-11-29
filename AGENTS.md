@@ -26,6 +26,16 @@ This agreement supersedes earlier navigation placements and the combined Sales &
 
 ## Chart of Accounts
 
+### Running Cost review and new-entry tally contract — 29 November 2026
+
+- Live Heads/Running Cost review is documented in [Source tally rules](docs/source-tally-rules.md). The source already has Direct/Operating classification; do not treat it as missing or all overhead. Keep it separate from Fixed/Variable, Frequency and budget confidence. Source data and locked codes were not edited.
+- Main review exceptions: commissions conflict with locked Direct classification; whole loan repayments need principal/interest/fee splitting; Material/Purchase categories are blank and mixed-purpose; wage packages need wage/super decomposition and verified employee identities; ASIC lacks a clear approved destination; Grid/CER/NETCC and HCF need purpose evidence. Do not assert these unresolved recommendations are approved source corrections.
+- Never use the source mixed-period Final Total: it adds annual, monthly and weekly equivalents. Use one reporting basis and source control at a time. Commercial totals and detailed row review remain outside GitHub. Bank statements were not individually re-tallied in this review.
+- Match expense lines to approved heads and original documents, with stable party/job/coverage identifiers, explicit tax basis and split totals. Ranges are parent groups, not invented child codes. Do not duplicate invoices via bank settlements, allowances via actual job costs, stock purchases via issues, or wage packages via repeated super/PAYGW payments.
+- Every future import/manual entry must flag unknown parties, unmatched heads, conflicting treatment, new recurring commitments or missing evidence into New Entry Review. A new merchant does not automatically need a new head. Preserve unresolved amounts/completeness; no silent zero or invented classification. Finalisation requires resolved source controls and reviewed costs.
+- Record new-entry reviewer/status, source link, proposed mapping, reason and effective version. Vick approves new heads/changed locked codes. Add a recurring-cost budget only after checking existing coverage. Apply approved mapping/reprocessing once and retain history. New-entry notifications are specified, not active; preserve the separate weekly Running Cost change notification rule.
+- Next step is owner review of identified exceptions and identities, not invention of account codes or silent edits to the live spreadsheet. The Approved Heads / New Entry Review UI remains shell only.
+
 **Locked on 29 November 2026.** Vick and Patrick can track changes to this section in GitHub. The approved list of heads and individual entries is in the [Heads sheet](https://docs.google.com/spreadsheets/d/1GikQ58TvYpERoebWlcBsmtScVWOTL3iRn38ic6qOIPo/edit#gid=0).
 
 ### Hard rules
