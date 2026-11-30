@@ -6,6 +6,10 @@ Business performance, planning and product inventory control. Gimbla or Xero is 
 
 ## Developer handover
 
+### Visible sidebar — 30 November 2026
+
+Show only Business Overview, Management Accounting and Source Management in the shell for now. The current preview uses three direct section links and lists boards on the section page. Preserve other workflows, saved data and old links. The final sidebar style is under review.
+
 Keep agreed rules, current status and pending decisions in this file as each section is reviewed.
 
 ## Management Accounting and Source Management — 29 November 2026
