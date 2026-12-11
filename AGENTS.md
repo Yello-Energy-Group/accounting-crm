@@ -83,6 +83,12 @@ Under Income (100–125), OFP Income (101), Extra Income (102) and Other Income 
 
 ## Inventory Management — 11 December 2026
 
+### SKU codes locked by Vick — 12 December 2026
+
+Use the [SKU Code register](https://docs.google.com/spreadsheets/d/1Sy3fvPywsgzDAr2Og-ZrCSCeu3j3oV7qCYBDQ43WGA4/edit#gid=0) for the 275 approved product identifiers. Each product has one row with its name, numeric SKU and a separate model number column. Each category reserves 500 numbers. Keep assigned codes stable and use the next unused number in the category for new products. Get Vick’s approval before changing an assigned code or range.
+
+Use Hybrid Inverters and Grid Tied Inverter as the two inverter headings. Keep Gateway & Smart Meters together. Preserve the gaps left by the category mergers. The lock applies to product identification. Opening quantities still require an approved stocktake or receipt. The sheet and browser catalogue are currently separate.
+
 **Build handover.** The four Inventory Management boards are active. Financial pages remain in shell review. Inventory Items opens each SKU's Backend for edits, stock policy and movement history. Use Catalogue Review to load the private review file. Never commit catalogue rows or warehouse evidence.
 
 Stocktake approval updates the front register. Purchasing records the supplier sales order before Yello confirmation, supports partial receipts, supplier follow-up, original funding terms, evidenced payments and prepayments. Buying Planner reports dispatched units, returns and net units over the selected period. Record signed-slip and material-photo references at handover. Scanning stays locked. Work Management PO generation and Gmail conversations await integration. Inventory and attachments currently live in the recording browser.
