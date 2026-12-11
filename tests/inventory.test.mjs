@@ -5,6 +5,29 @@ import { warehouseFromLegacy, warehouseCommand as cmd, stockPosition as pos } fr
 const now='2026-11-03T08:00:00Z',actor='Warehouse tester',sku='DEMO-TAL-001';
 const fresh=()=>warehouseFromLegacy(seed());
 const run=(w,input)=>cmd(w,{actor,...input},now);
+test('supplier order review, advance and part payment preserve the physical receipt',()=>{
+  const lines=[{sku,quantity:4,price:20}];
+  let w=fresh();
+  function apply(input){const x=run(w,input);w=x.warehouse;return x.result;}
+  const po=apply({type:'purchase',reference:'PO-A',supplier:'SUP-001',lines});
+  const id=po.id,evidenceNote='Warehouse document';
+  apply({type:'quote',id,reference:'SO-A',salesOrder:true,lines,freight:0,tax:0,notes:'Matched PO',evidenceNote});
+  assert.equal(pos(w,sku,now).incoming,0);
+  apply({type:'approveQuote',id,reason:'Confirmed quantities'});
+  assert.equal(pos(w,sku,now).incoming,4);
+  apply({type:'purchasePayment',id,reference:'P1',amount:40,evidenceNote});
+  const receipt={type:'receipt',id,reference:'R1',packingSlip:'PS',invoice:'INV',deliverySlip:'DEL',location:'Rack A',funding:'Bought on credit',lines:[{sku,quantity:3,expiry:'2026-11-02'}],evidenceNote};
+  const before=pos(w,sku,now);
+  const rec=apply(receipt);
+  assert.equal(pos(w,sku,now).onHand,before.onHand+3);
+  assert.equal(pos(w,sku,now).available,before.available);
+  assert.throws(()=>apply({...receipt,reference:'R2'}),/already received/);
+  apply({type:'purchasePayment',id,receipt:rec.id,advance:'P1',reference:'A1',amount:30,evidenceNote});
+  assert.throws(()=>apply({type:'purchasePayment',id,receipt:rec.id,advance:'P1',reference:'A2',amount:11,evidenceNote}),/prepayment/);
+  assert.equal(rec.funding,'Bought on credit');
+  apply({type:'followUp',id,sku,kind:'Short delivery',quantity:1,owner:'Buyer',due:'2026-11-06',status:'Open',note:'Awaiting balance'});
+  assert.equal(pos(w,sku,now).incoming,1);
+});
 function purchase(w,quantity=50){
  let x=run(w,{type:'purchase',reference:'PO-TEST',supplier:'SUP-001',lines:[{sku,quantity,price:90}]}),id=x.result.id;
  x=run(x.warehouse,{type:'quote',id,reference:'SQ-1',lines:[{sku,quantity,price:92}],freight:50,tax:0,notes:'Prices, specification and delivery reviewed',evidenceNote:'Supplier quote document Q1'});

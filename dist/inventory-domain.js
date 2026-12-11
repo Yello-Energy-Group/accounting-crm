@@ -33,10 +33,12 @@ function reservedByBatch(w, now) {
   w.holds.filter(h => activeHold(h, now)).forEach(h => h.allocations.forEach(add));
   return amounts;
 }
+const sydneyDay = new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'});
+function expired(batch,now){return batch.expiry && batch.expiry < sydneyDay.format(new Date(now));}
 function takeAllocation(w, sku, requested, now) {
   const occupied = reservedByBatch(w, now), result = [];
   let remaining = requested;
-  for (const b of w.batches.filter(b => b.sku === sku).sort((a,b) => a.received.localeCompare(b.received) || a.id.localeCompare(b.id))) {
+  for (const b of w.batches.filter(b => b.sku === sku && !expired(b,now)).sort((a,b) => a.received.localeCompare(b.received) || a.id.localeCompare(b.id))) {
     const n = r(Math.min(remaining, Math.max(0, b.quantity - b.blocked - (occupied[b.id] || 0))));
     if (n > 0) { result.push({ batch: b.id, quantity: n }); remaining = r(remaining - n); }
     if (remaining <= 0) break;
@@ -59,7 +61,9 @@ export function stockPosition(w, sku, now = new Date().toISOString()) {
   const allocated=r(lines.reduce((s,l)=>s+l.allocations.reduce((n,a)=>n+a.quantity,0),0));
   const holds=r(w.holds.filter(h=>h.sku===sku&&activeHold(h,now)).reduce((s,h)=>s+h.quantity,0));
   const incoming=r(w.purchases.filter(p=>['Awaiting receipt','In transit','Part received'].includes(p.status)).flatMap(p=>p.lines).filter(l=>l.sku===sku).reduce((s,l)=>s+l.quantity-l.received,0));
-  const available=r(onHand-blocked-allocated-holds), shortage=r(Math.max(0,sold-allocated));
+  const reserved=reservedByBatch(w,now);
+  const expiredFree=batches.filter(b=>expired(b,now)).reduce((sum,b)=>sum+Math.max(0,b.quantity-b.blocked-(reserved[b.id]||0)),0);
+  const available=r(onHand-blocked-allocated-holds-expiredFree), shortage=r(Math.max(0,sold-allocated));
   const net=r(available-shortage);
   const suggested = available < p.min || shortage>0 ? r(Math.ceil(Math.max(0,p.target-net-incoming)/p.pack)*p.pack) : 0;
   const firmSuggested=available<p.min||shortage>0?r(Math.ceil(Math.max(0,p.target-(net+holds)-incoming)/p.pack)*p.pack):0;
@@ -84,7 +88,7 @@ function validateLines(w, lines) {
 }
 function consume(w, allocations, sku, quantity, now, actor, type, reference, ev) {
   let left=quantity;const taken=[];
-  for(const a of allocations){if(left<=0)break;const b=w.batches.find(b=>b.id===a.batch);const n=r(Math.min(a.quantity,left));if(!b||b.quantity-b.blocked<n)throw new Error('Allocated stock is no longer available; review this order.');
+  for(const a of allocations){if(left<=0)break;const b=w.batches.find(b=>b.id===a.batch);const n=r(Math.min(a.quantity,left));if(!b||(['Dispatch','Quick issue','Quick issue identified'].includes(type)&&expired(b,now))||b.quantity-b.blocked<n)throw new Error('Allocated stock is no longer available; review this order.');
     const serials=b.serials?.splice(0,Math.min(n,b.serials.length))||[];b.quantity=r(b.quantity-n);a.quantity=r(a.quantity-n);left=r(left-n);taken.push({batch:b.id,quantity:n,serials,cost:b.cost});
   }
   if(left>0)throw new Error('Insufficient available stock.');
@@ -94,6 +98,19 @@ function find(w,collection,id){const item=w[collection].find(x=>x.id===id);if(!i
 export function warehouseCommand(current, input, now = new Date().toISOString()) {
   const w=structuredClone(current), actor=required(input.actor,'Responsible person');
   for(const h of w.holds)if(h.status==='Active'&&!activeHold(h,now)){h.status='Expired';h.allocations=[];log(w,now,'System','Rep hold expired',h.id);}
+  const expiredIds=new Set(w.batches.filter(b=>expired(b,now)).map(b=>b.id));
+  if(expiredIds.size){
+    for(const order of w.orders.filter(openOrder)){
+      for(const line of order.lines){
+        if(!line.allocations.some(a=>expiredIds.has(a.batch)))continue;
+        line.allocations=line.allocations.filter(a=>!expiredIds.has(a.batch));
+        if(order.status==='Ready for dispatch')order.status='Confirmed';
+      }
+    }
+    for(const hold of w.holds.filter(h=>activeHold(h,now)&&h.allocations.some(a=>expiredIds.has(a.batch)))){
+      hold.status='Released';hold.allocations=[];log(w,now,'System','Expired batch released from hold',hold.id);
+    }
+  }
   allocateOutstanding(w,now);
   let result;
   switch(input.type){
@@ -140,15 +157,47 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
       if(lines.some(l=>product(w,l.sku).obsolete)&&!String(input.approver||'').trim())throw new Error('Discontinued / obsolete purchases require a recorded approving person.');
       result={id:next(w,'PO'),reference,supplier:input.supplier,job:input.job||'Bulk replenishment',expected:input.expected||'',approver:input.approver||'',status:'PO sent',lines,created:now,history:[],receipts:[]};w.purchases.push(result);break;
     }
+    case 'purchasePayment': {
+      const po=find(w,'purchases',input.id), reference=required(input.reference,'Payment reference');
+      const payments=po.payments ||= [];
+      if(payments.some(p=>p.reference.toLowerCase()===reference.toLowerCase()))throw new Error('Payment reference already recorded.');
+      const amount=qty(input.amount);
+      if(Math.abs(amount*100-Math.round(amount*100))>0.00001)throw new Error('Enter an amount in dollars and cents.');
+      const receipt=input.receipt?find(w,'receipts',input.receipt):null;
+      if(receipt&&receipt.purchase!==po.id)throw new Error('Choose a receipt on this purchase.');
+      if(receipt){
+        const total=receipt.lines.reduce((sum,l)=>sum+l.quantity*po.lines.find(row=>row.sku===l.sku).price,0);
+        const paid=payments.filter(p=>p.receipt===receipt.id).reduce((sum,p)=>sum+p.amount,0);
+        if(Math.round((paid+amount)*100)>Math.round(total*100))throw new Error('Amount exceeds the remaining material cost.');
+      }
+      const advance=input.advance?payments.find(p=>p.reference===input.advance&&!p.receipt):null;
+      if(input.advance){
+        if(!advance||!receipt)throw new Error('Select an existing prepayment and a receipt.');
+        const used=payments.filter(p=>p.advance===advance.reference).reduce((sum,p)=>sum+p.amount,0);
+        if(Math.round((used+amount)*100)>Math.round(advance.amount*100))throw new Error('Amount exceeds the remaining prepayment.');
+      }
+      payments.push({actor,at:now,reference,receipt:receipt?.id||'',amount,advance:advance?.reference||'',evidence:evidence(input,true)});
+      result=po;break;
+    }
+    case 'followUp': {
+      const po=find(w,'purchases',input.id);
+      if(!po.lines.some(l=>l.sku===input.sku))throw new Error('Select a product on this order.');
+      po.followUps ||= [];
+      po.followUps.push({at:now,actor,sku:input.sku,kind:required(input.kind,'Issue type'),quantity:stockQty(w,input.sku,input.quantity),
+        owner:required(input.owner,'Follow-up owner'),due:required(input.due,'Follow-up date'),status:required(input.status,'Status'),
+        note:required(input.note,'Update or supplier reply'),evidence:evidence(input,false)});
+      result=po;break;
+    }
     case 'quote': {
       const po=find(w,'purchases',input.id);if(po.status!=='PO sent')throw new Error('Supplier quote can only be recorded against a sent PO.');
       const lines=validateLines(w,input.lines).map(l=>({sku:l.sku,quantity:l.quantity,price:qty(l.price,true)}));
       if(lines.length!==po.lines.length||lines.some(l=>!po.lines.some(p=>p.sku===l.sku)))throw new Error('Record substitutions as a revised PO before approving the supplier quote.');
-      po.quote={reference:required(input.reference,'Supplier quote reference'),lines,freight:qty(input.freight,true),tax:qty(input.tax,true),notes:required(input.notes,'Specification, units and delivery review notes'),evidence:evidence(input,true)};po.status='Quote review';result=po;break;
+      po.quote={reference:required(input.reference,'Supplier quote reference'),lines,freight:qty(input.freight,true),tax:qty(input.tax,true),notes:required(input.notes,'Specification, units and delivery review notes'),evidence:evidence(input,true)};if(input.salesOrder){po.supplierOrder=po.quote.reference;po.quote.documentType='Supplier Sales Order';}
+      po.status='Quote review';result=po;break;
     }
     case 'approveQuote': {
       const po=find(w,'purchases',input.id);if(po.status!=='Quote review')throw new Error('Record the supplier quote before confirming it.');
-      po.approval={actor,at:now,reason:required(input.reason,'Quote review / approval reason')};po.orderedLines=structuredClone(po.lines);po.lines=po.quote.lines.map(l=>({...l,received:0}));po.status='Confirmed to supplier';result=po;break;
+      po.approval={actor,at:now,reason:required(input.reason,'Quote review / approval reason')};po.orderedLines=structuredClone(po.lines);po.lines=po.quote.lines.map(l=>({...l,received:0}));po.status=po.quote.documentType==='Supplier Sales Order'?'Awaiting receipt':'Confirmed to supplier';result=po;break;
     }
     case 'supplierOrder': {
       const po=find(w,'purchases',input.id);if(po.status!=='Confirmed to supplier')throw new Error('Approve the supplier quote first.');
@@ -158,18 +207,27 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
     case 'receipt': {
       const po=find(w,'purchases',input.id);if(!['Awaiting receipt','In transit','Part received'].includes(po.status))throw new Error('This purchase is not awaiting receipt.');
       const reference=required(input.reference,'Receipt / packing slip reference');if(w.receipts.some(x=>x.reference.toLowerCase()===reference.toLowerCase()))throw new Error('This receipt reference has already been processed.');
+      const packingSlip=required(input.packingSlip||po.packingSlip,'Supplier packing slip');
+      if(w.receipts.some(rec=>rec.purchase===po.id&&input.deliverySlip&&rec.deliverySlip?.trim().toLowerCase()===input.deliverySlip.trim().toLowerCase()))throw new Error('This supplier delivery slip was already received.');
       const ev=evidence(input,true),lines=validateLines(w,input.lines);const allSerials=new Set(w.receipts.flatMap(x=>x.lines.flatMap(l=>l.serials||[])));
       for(const l of lines){const ordered=po.lines.find(x=>x.sku===l.sku),p=product(w,l.sku);if(!ordered||l.quantity>r(ordered.quantity-ordered.received))throw new Error('Received quantity exceeds the outstanding order. Revise and approve purchasing first.');
         const damaged=stockQty(w,l.sku,l.damaged||0,true);if(damaged>l.quantity)throw new Error('Damaged quantity exceeds quantity received.');const serials=list(l.serials);
         if(serials.length&&(serials.length!==l.quantity||!Number.isInteger(l.quantity)))throw new Error('Provide one unique serial per received unit, or leave serials empty for quantity-only receipt.');
         if(p.serialTracked&&serials.length!==l.quantity)throw new Error('This SKU requires serial numbers for every unit.');
         for(const serial of serials){if(allSerials.has(serial))throw new Error('Duplicate serial number: '+serial);allSerials.add(serial);}
+        if(l.claim){
+          const claim=find(w,'movements',l.claim);
+          if(claim.type!=='Supplier return'||claim.sku!==l.sku)throw new Error('Replacement must match a returned SKU.');
+          const replaced=w.receipts.flatMap(rec=>rec.lines).filter(line=>line.claim===l.claim).reduce((sum,line)=>sum+line.quantity,0);
+          if(replaced+l.quantity>-claim.quantity)throw new Error('Replacement exceeds the returned quantity.');
+          claim.creditStatus=replaced+l.quantity===-claim.quantity?'Replacement received':'Part replaced';
+        }
         l.serials=serials;l.damaged=damaged;const location=required(l.location||input.location,'Receiving / bin location'),accepted=r(l.quantity-damaged),receiptBatches=[];
-        if(accepted>0){const b={id:next(w,'BAT'),sku:l.sku,quantity:accepted,blocked:0,received:now,cost:ordered.price,location,source:reference,serials:serials.slice(0,accepted)};w.batches.push(b);receiptBatches.push(b.id);}
-        if(damaged>0){const b={id:next(w,'BAT'),sku:l.sku,quantity:damaged,blocked:damaged,received:now,cost:ordered.price,location:location+' / damaged hold',source:reference,serials:serials.slice(accepted)};w.batches.push(b);receiptBatches.push(b.id);}
+        if(accepted>0){const b={id:next(w,'BAT'),sku:l.sku,quantity:accepted,blocked:0,expiry:l.expiry||'',funding:input.funding||'Pending',received:now,cost:ordered.price,location,source:reference,serials:serials.slice(0,accepted)};w.batches.push(b);receiptBatches.push(b.id);}
+        if(damaged>0){const b={id:next(w,'BAT'),sku:l.sku,quantity:damaged,blocked:damaged,expiry:l.expiry||'',funding:input.funding||'Pending',received:now,cost:ordered.price,location:location+' / damaged hold',source:reference,serials:serials.slice(accepted)};w.batches.push(b);receiptBatches.push(b.id);}
         ordered.received=r(ordered.received+l.quantity);movement(w,now,actor,'Receipt',l.sku,l.quantity,reference,{batches:receiptBatches,blocked:damaged,evidence:ev});
       }
-      result={id:next(w,'REC'),purchase:po.id,reference,packingSlip:po.packingSlip,at:now,actor,lines,evidence:ev};w.receipts.push(result);po.receipts.push(result.id);po.status=po.lines.every(l=>l.received===l.quantity)?'Received':'Part received';allocateOutstanding(w,now);break;
+      result={id:next(w,'REC'),purchase:po.id,reference,packingSlip,invoice:input.invoice||'',deliverySlip:input.deliverySlip||'',locationNote:input.locationNote||'',funding:input.funding||'Pending',at:now,actor,lines,evidence:ev};w.receipts.push(result);po.receipts.push(result.id);po.status=po.lines.every(l=>l.received===l.quantity)?'Received':'Part received';allocateOutstanding(w,now);break;
     }
     case 'prepare': {
       const o=find(w,'orders',input.id);if(!['Confirmed','Part dispatched'].includes(o.status))throw new Error('This order is not available for preparation.');
@@ -181,7 +239,7 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
       const collector=required(input.collector,'Collector / driver'),ev=evidence(input,true);const selections=input.lines?validateLines(w,input.lines):o.lines.map(l=>({sku:l.sku,quantity:l.quantity-l.dispatched})).filter(l=>l.quantity>0);
       if(!selections.length)throw new Error('No quantities to dispatch.');
       for(const line of selections){const l=o.lines.find(l=>l.sku===line.sku);if(!l||line.quantity>r(l.quantity-l.dispatched))throw new Error('Dispatch quantity exceeds the remaining order.');consume(w,l.allocations,l.sku,line.quantity,now,actor,'Dispatch',o.id,ev);l.dispatched=r(l.dispatched+line.quantity);l.allocations=l.allocations.filter(a=>a.quantity>0);}
-      o.status=o.lines.every(l=>l.dispatched===l.quantity)?(input.mode==='Collected'?'Collected':'Dispatched'):'Part dispatched';o.history.push({at:now,actor,collector,status:o.status,lines:selections,evidence:ev,slip:o.prepared.dispatchSlip,prepared:structuredClone(o.prepared)});result=o;break;
+      o.status=o.lines.every(l=>l.dispatched===l.quantity)?(input.mode==='Collected'?'Collected':'Dispatched'):'Part dispatched';o.history.push({at:now,actor,collector,signedSlip:input.signedSlip||'',materialPhoto:input.materialPhoto||'',status:o.status,lines:selections,evidence:ev,slip:o.prepared.dispatchSlip,prepared:structuredClone(o.prepared)});result=o;break;
     }
     case 'delivered': {const o=find(w,'orders',input.id);if(!['Collected','Dispatched'].includes(o.status))throw new Error('Record collection or dispatch before delivery confirmation.');o.status='Delivered';o.history.push({at:now,actor,status:'Delivered',evidence:evidence(input,true)});result=o;break;}
     case 'quickIssue': {
@@ -196,9 +254,18 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
       const job=required(input.job,'Job / allocation reference');if(!issue.sku){stockQty(w,input.sku,issue.quantity);consume(w,takeAllocation(w,input.sku,issue.quantity,now),input.sku,issue.quantity,now,actor,'Quick issue identified',issue.id,issue.evidence);issue.sku=input.sku;}
       issue.job=job;issue.status='Recorded';issue.resolved={at:now,actor};result=issue;break;
     }
+    case 'correctIssueJob': {
+      const issue=find(w,'quickIssues',input.id);
+      if(!issue.sku||issue.status!=='Recorded')throw new Error('Resolve the pending issue first.');
+      const job=required(input.job,'Correct job reference');
+      if(job===issue.job)throw new Error('Select a different job.');
+      issue.corrections ||= [];
+      issue.corrections.push({at:now,actor,previous:issue.job,job,reason:required(input.reason,'Correction reason'),evidence:evidence(input,true)});
+      issue.job=job;result=issue;break;
+    }
     case 'damage': {
       const b=find(w,'batches',input.batch),n=stockQty(w,b.sku,input.quantity),occupied=reservedByBatch(w,now)[b.id]||0;
-      if(n>b.quantity-b.blocked-occupied)throw new Error('Damage cannot block allocated stock. Resolve allocations first.');b.blocked=r(b.blocked+n);result=movement(w,now,actor,'Damage reported',b.sku,0,required(input.reference,'Reason / incident reference'),{batch:b.id,blocked:n,evidence:evidence(input,true)});break;
+      if(n>b.quantity-b.blocked-occupied)throw new Error('Damage cannot block allocated stock. Resolve allocations first.');b.blocked=r(b.blocked+n);result=movement(w,now,actor,'Damage reported',b.sku,0,required(input.reference,'Reason / incident reference'),{batch:b.id,blocked:n,custodian:input.custodian||actor,evidence:evidence(input,true)});break;
     }
     case 'writeoff': {
       const b=find(w,'batches',input.batch),n=stockQty(w,b.sku,input.quantity);if(n>b.blocked)throw new Error('Report damage / hold the stock before writing it off.');required(input.approver,'Approving person');b.quantity=r(b.quantity-n);b.blocked=r(b.blocked-n);b.serials?.splice(0,Math.min(n,b.serials.length));result=movement(w,now,actor,'Write-off',b.sku,-n,required(input.reference,'Write-off reason'),{batch:b.id,approver:input.approver,evidence:evidence(input,true)});break;
@@ -218,11 +285,26 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
     case 'transfer': {const b=find(w,'batches',input.batch),n=stockQty(w,b.sku,input.quantity),occupied=reservedByBatch(w,now)[b.id]||0;if(n>b.quantity-b.blocked-occupied)throw new Error('Transfer only unblocked, unallocated stock.');const dest=required(input.location,'Destination location');if(dest===b.location)throw new Error('Choose a different destination.');const serials=b.serials?.splice(0,Math.min(n,b.serials.length))||[];b.quantity=r(b.quantity-n);const moved={...b,id:next(w,'BAT'),quantity:n,blocked:0,serials,location:dest};w.batches.push(moved);result=movement(w,now,actor,'Transfer',b.sku,0,required(input.reference,'Transfer reason'),{from:b.location,to:dest,transferred:n,evidence:evidence(input,true)});break;}
     case 'count': {
       const p=product(w,input.sku),counted=stockQty(w,input.sku,input.quantity,true),reference=required(input.reference,'Stocktake reference');if(w.counts.some(c=>c.reference.toLowerCase()===reference.toLowerCase()&&c.sku===p.id))throw new Error('This product already has a count for that stocktake reference.');
-      result={id:next(w,'CNT'),sku:p.id,reference,counted,recorded:stockPosition(w,p.id,now).onHand,status:'Awaiting approval',actor,at:now,reason:required(input.reason,'Count notes / variance reason'),evidence:evidence(input,true),basis:w.movements.filter(m=>m.sku===p.id).map(m=>m.id).join('|')};w.counts.push(result);break;
+      result={id:next(w,'CNT'),sku:p.id,reference,counted,originalRef:input.originalRef||'',varianceType:input.varianceType||'',recorded:stockPosition(w,p.id,now).onHand,status:'Awaiting approval',actor,at:now,reason:required(input.reason,'Count notes / variance reason'),evidence:evidence(input,true),basis:w.movements.filter(m=>m.sku===p.id).map(m=>m.id).join('|')};w.counts.push(result);break;
+    }
+    case 'explainCount': {
+      const count=find(w,'counts',input.id);
+      if(count.status!=='Awaiting approval')throw new Error('Only an open count can be explained.');
+      count.reviews ||= [];
+      const previous=count.varianceType||'Unexplained';
+      count.varianceType=required(input.varianceType,'Reason');
+      count.originalRef=required(input.originalRef,'Related record or incident');
+      count.reviews.push({actor,at:now,previous,reason:count.varianceType,originalRef:count.originalRef,note:required(input.note,'Explanation'),evidence:evidence(input,true)});
+      result=count;break;
     }
     case 'approveCount': {
       const count=find(w,'counts',input.id);if(count.status!=='Awaiting approval')throw new Error('This count has already been approved.');required(input.reason,'Approval / variance explanation');
       const basis=w.movements.filter(m=>m.sku===count.sku).map(m=>m.id).join('|');if(basis!==count.basis)throw new Error('Stock moved after this count. Record a fresh count before approval.');const s=stockPosition(w,count.sku,now),difference=r(count.counted-s.onHand),p=product(w,count.sku);
+      if(difference && ['Human Error','System Error'].includes(count.varianceType)){
+        required(count.originalRef,'Original record reference');
+        if(w.counts.some(c=>c.id!==count.id&&c.sku===count.sku&&c.status==='Approved'&&c.originalRef===count.originalRef&&c.approval?.difference))throw new Error('A correction for this record was already posted.');
+      }
+      if(difference && ['Unexplained','Broken','Count matches'].includes(count.varianceType))throw new Error('Resolve the cause or record the damaged units on hand, then enter a fresh count.');
       if(difference<0)consume(w,takeAllocation(w,p.id,-difference,now),p.id,-difference,now,actor,'Stocktake adjustment',count.id,count.evidence);
       if(difference>0){const b={id:next(w,'BAT'),sku:p.id,quantity:difference,blocked:0,received:now,cost:p.cost,location:p.location,source:count.id,serials:[]};if(p.serialTracked)throw new Error('Serial-tracked increases require a documented receipt with serials.');w.batches.push(b);movement(w,now,actor,'Stocktake adjustment',p.id,difference,count.id,{batch:b.id,evidence:count.evidence});}
       count.status='Approved';count.approval={actor,at:now,reason:input.reason,difference};allocateOutstanding(w,now);result=count;break;

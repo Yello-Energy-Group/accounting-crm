@@ -74,9 +74,15 @@ function kpi(title, value, note, name, featured = false) { return `<article clas
 function context() { const p = period(); return `<div class="context-strip"><div class="context-left"><span class="pill ${p.status === 'closed' ? 'teal' : 'amber'}">${icon(p.status === 'closed' ? 'lock' : 'clock')} ${p.status === 'closed' ? 'Month closed' : 'Month in progress'}</span><span>Actuals: ${escape(p.through)}</span><span class="dot-divider">•</span><span>Accrual basis</span></div><span>Illustrative figures · Gimbla / Xero not connected</span></div>`; }
 function panel(title, subtitle, body, extra = '', cls = '') { return `<section class="panel ${cls}"><div class="panel-header"><div><h2>${title}</h2>${subtitle ? `<p>${subtitle}</p>` : ''}</div>${extra}</div>${body}</section>`; }
 function empty(title, detail) { return `<div class="empty-state"><h3>${title}</h3>${detail}</div>`; }
+const inventoryBoards = [
+  {id:'inventoryitems', views:[['inventoryitems','Inventory Items','products'],['cataloguereview','Catalogue Review','cataloguereview']]},
+  {id:'stockoverview', views:[['stockoverview','Stock Overview','stock'],['stocktakes','Stocktake','stocktakes']]},
+  {id:'purchaseandreceive', views:[['purchaseandreceive','Purchase Orders','purchasing'],['receiving','Receiving','receiving'],['buying','Buying Planner','buying'],['valuation','Stock Funding','valuation']]},
+  {id:'allocateanddispatch', views:[['allocateanddispatch','Jobs & Dispatch','dispatch'],['reservations','Rep Holds','reservations'],['quickissues','Quick Issues','quickissues'],['returns','Returns & Damage','returns'],['evidence','Movement History','evidence']]}
+];
 function navigate() {
   const route=resolveRoute(location.hash);
-  const firstBoard = {business:'dashboard', management:'salesforecast', sources:'accounts', inventory:'inventoryitems'};
+  const firstBoard = {products:'inventoryitems',stock:'stockoverview',purchasing:'purchaseandreceive',dispatch:'allocateanddispatch',business:'dashboard', management:'salesforecast', sources:'accounts', inventory:'inventoryitems'};
   shellFile=firstBoard[route.file] || route.file;shellDetail=route.detail;page=FILES[shellFile][4];
   $('#sidebar').classList.remove('open'); $('#menu-toggle').setAttribute('aria-expanded', 'false');
   syncNavigation(); window.scrollTo({ top: 0 });
@@ -84,12 +90,17 @@ function navigate() {
 }
 function render() {
   const file=FILES[shellFile];
-  const stockBoard = shellFile==='stockoverview' || shellFile==='stocktakes';
-  $('#navigation').innerHTML=structureUI.navigation(stockBoard ? 'stockoverview' : shellFile,shellDetail);
-  $('#content').innerHTML=stockBoard ? `<nav class="stock-board-tabs" aria-label="Stock board views">${[['stockoverview','Stock Overview'],['stocktakes','Stocktake']].map(([id,label])=>`<a href="#${id}" ${id===shellFile?'aria-current="page"':''}>${label}</a>`).join('')}</nav>` : '';
-  $('#breadcrumb-title').textContent=shellFile==='inventory' || file[1]===file[0] ? file[0] : file[1]+' / '+file[0];
-  document.title=file[0]+' · Structure Preview';
-  $('.demo-badge').textContent='STRUCTURE ONLY';
+  const board = inventoryBoards.find(group => group.views.some(([route]) => route === shellFile));
+  const view = board?.views.find(([route]) => route === shellFile);
+  $('#navigation').innerHTML = structureUI.navigation(board?.id || shellFile, shellDetail);
+  const tabs = board ? board.views.map(([route, label]) =>
+    `<a href="#${route}" ${route === shellFile ? 'aria-current="page"' : ''}>${label}</a>`).join('') : '';
+  $('#content').innerHTML = board
+    ? `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` + inventoryUI.render(view[2])
+    : '';
+  $('#breadcrumb-title').textContent = board ? 'Inventory Management / ' + FILES[board.id][0] : file[1] === file[0] ? file[0] : file[1] + ' / ' + file[0];
+  document.title = file[0] + ' · Accounting CRM';
+  $('.demo-badge').textContent = board ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
 }
 // Retained working renderer; business data is not rendered during structure review.
 function renderWorkspace() {

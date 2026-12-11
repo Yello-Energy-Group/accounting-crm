@@ -83,6 +83,10 @@ Under Income (100–125), OFP Income (101), Extra Income (102) and Other Income 
 
 ## Inventory Management — 11 December 2026
 
+**Build handover.** The four Inventory Management boards are active. Financial pages remain in shell review. Inventory Items opens each SKU's Backend for edits, stock policy and movement history. Use Catalogue Review to load the private review file. Never commit catalogue rows or warehouse evidence.
+
+Stocktake approval updates the front register. Purchasing records the supplier sales order before Yello confirmation, supports partial receipts, supplier follow-up, original funding terms, evidenced payments and prepayments. Buying Planner reports dispatched units, returns and net units over the selected period. Record signed-slip and material-photo references at handover. Scanning stays locked. Work Management PO generation and Gmail conversations await integration. Inventory and attachments currently live in the recording browser.
+
 **Locked operating rules.** The inventory flow and seven requirements below, including the four corrected stocktake reasons, are agreed. Inventory Items will show current quantity on hand on the front register. Each item has a Backend action for product edits, stock movements and update history. Quantity on hand is calculated and read-only. Reservations affect availability. Physically present broken stock counts as on hand and blocked until it leaves or is written off.
 
 **Front register field review.** Use the nine source fields on Inventory - New: Category, Size Explain, Brand of Products, Series, Model Name, Supplier, Price, Cents per Watt and Update Date. Preserve the source price and date as supplier reference information. Link supplier offers to one reviewed SKU. Stage incomplete lines for review. Catalogue entries have no opening quantity; show Pending stocktake until the opening count is verified, including a verified zero. Register column placement is proposed for owner review before implementation.

@@ -74,6 +74,9 @@ body, .app-shell { background: #faf7f6; }
 .topbar { border-bottom-color: #e8dddf; }
 .breadcrumb, .breadcrumb strong { color: #47383c; }
 .demo-badge { background: #f3e6ea; color: var(--shell-wine); }
-.stock-board-tabs { display: flex; gap: 20px; border-bottom: 1px solid #e8dddf; }
+.stock-board-tabs { display: flex; gap: 20px; overflow-x: auto; white-space: nowrap; margin-bottom: 16px; border-bottom: 1px solid #e8dddf; }
+.inventory-workspace .button.primary, .inv-dialog .button.primary { background: var(--shell-burgundy); color: white; }
+.inventory-workspace .table-wrap { overflow-x: auto; }
+.inventory-workspace .inv-table td { font-size: 15px; }
 .stock-board-tabs a { padding: 10px 2px; color: #47383c; }
 .stock-board-tabs a[aria-current="page"] { border-bottom: 2px solid var(--shell-burgundy); color: var(--shell-burgundy); font-weight: 600; }
