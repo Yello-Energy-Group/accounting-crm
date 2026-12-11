@@ -1,27 +1,26 @@
-import {FILES} from './shell-routes.js';
+import {FILES, GROUPS} from './shell-routes.js';
 
 // This renderer deliberately receives no business state and does not write storage.
 export function createStructureShell({icon,escape:esc,render}) {
-  const sections=[['business','Business Overview','grid'],['workfiles','Work Files','briefcase'],['management','Management Accounting','trend'],['sources','Source Management','file'],['inventory','Inventory Control','box'],['review','Review & Month End','check']];
+  const sections=[['business','Business Overview','grid'],['workfiles','Work Files','briefcase'],['management','Forecast Control','trend'],['sources','Source Control','file'],['inventory','Inventory Control','box'],['review','Review & Month End','check']];
   const selection={};
-  const visibleSections = ['business', 'management', 'sources'];
+  const visibleSections = ['Business Overview', 'Forecast Control', 'Source Control', 'Inventory Management'];
   const sheet=(title,columns)=>`<section class="structure-sheet"><h2>${title}</h2><div class="table-wrap"><table><thead><tr>${columns.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody><tr><td colspan="${columns.length}" class="structure-empty">Structure only — no records displayed</td></tr></tbody></table></div></section>`;
   const rowList=(title,ids)=>`<section class="structure-files"><h2>${title}</h2>${ids.map(id=>`<a class="structure-file" href="#${id}"><span class="structure-icon">${icon(FILES[id][3])}</span><strong>${FILES[id][0]}</strong><span>${FILES[id][2]}</span><b aria-hidden="true">→</b></a>`).join('')}</section>`;
   const compare=()=>`<div class="structure-comparison" aria-label="Comparison layout"><span>Estimated</span><span>Actual</span><span>Difference</span></div>`;
   function tabs(file,labels){const selected=selection[file]||labels[0];return `<div class="structure-tabs" role="tablist" aria-label="${FILES[file][0]} views">${labels.map(label=>`<button type="button" role="tab" aria-selected="${selected===label}" class="${selected===label?'active':''}" data-structure-file="${file}" data-structure-tab="${label}">${label}</button>`).join('')}</div>`;}
   function navigation(file) {
-    return visibleSections.map(id => {
-      const [label, group, , symbol] = FILES[id];
-      const active = FILES[file][1] === group;
-      const current = file === id ? 'page' : 'location';
-      return `<a class="nav-item section-link ${active ? 'active' : ''}" href="#${id}" ${active ? `aria-current="${current}"` : ''}>${icon(symbol)}<span>${label}</span></a>`;
+    return GROUPS.filter(([label]) => visibleSections.includes(label)).map(([label, symbol, files]) => {
+      const active = FILES[file][1] === label;
+      const links = files.filter(id => FILES[id][0] !== label).map(id => {
+        const current = id === file ? 'class="structure-board-link active" aria-current="page"' : 'class="structure-board-link"';
+        return `<a ${current} href="#${id}">${FILES[id][0]}</a>`;
+      }).join('');
+      return `<details class="structure-nav-group" name="sidebar-sections" ${active ? 'open' : ''}><summary class="nav-item section-link ${active ? 'active' : ''}">${icon(symbol)}<span>${label}</span><span class="structure-chevron" aria-hidden="true">⌄</span></summary><div class="structure-nav-links">${links}</div></details>`;
     }).join('');
   }
   function body(file){
-    if(file==='business')return rowList('Business Overview',['dashboard','reports','notifications','tasks','activity','redlines']);
     if(file==='workfiles')return rowList('Client Work',['clients','upcoming','payments'])+rowList('Cost Work',['operating'])+rowList('Money Records',['income','expenses','equity','cash']);
-    if(file==='management')return `<p class="structure-intro">Track weekly and monthly GP, net profit, sales prices and progress to break-even. Separate boards share the same source records. Shell only — calculations and connections are not active.</p>`+rowList('Management Accounting',['salesforecast','profitloss','targets']);
-    if(file==='sources')return `<p class="structure-intro">Source registers and review layouts only. No files have been imported here. Bank statement tallying supports management review; Gimbla or Xero remains the accounting source of truth.</p>`+rowList('Source Management',['accounts','running','bankreview','sourcedocs']);
     if(file==='profitmargin')return rowList('Profit Reports',['gross','final']);
     if(file==='inventory')return rowList('Stock Control',['stock','products','reservations'])+rowList('Suppliers & Buying',['supplieraccounts','pricelists','supplierdocs','purchasing','receiving','buying'])+rowList('Warehouse Operations',['dispatch','quickissues','returns','stocktakes','valuation','evidence']);
     if(file==='dashboard')return sheet('Dashboard Areas',['Sales & Income','Gross Profit','Final Margin','Cash Position','Stock Alerts','Tasks Due']);
@@ -36,7 +35,7 @@ export function createStructureShell({icon,escape:esc,render}) {
         sheet(installed?'Installed Job Detail':'Confirmed Sales Detail',installed?['Client','Shared Order Reference','Sale Date','Completion Date','Installation Status','Revenue','Estimated Direct Cost','Actual Direct Cost','Estimated GP','Actual GP','Cost Review Status']:['Client','Shared Order Reference','Sales Rep','Confirmed Sale Date','Sales Price','Estimated Direct Cost','Estimated GP','GP %','Planned Installation'])+
         sheet('Cost Review',['Cost Head','Estimated Cost','Actual Cost','Difference','Coverage Dates','Evidence / Source','Pending Review'])+
         sheet('Outstanding Installations',['Opening Uninstalled','New Orders','Cancelled Orders','Completed Orders','Closing Uninstalled','Partially Installed'])+
-        `<p class="structure-flow">Total Sales Price − Direct Cost = Gross Profit. Gross Profit − Operating Cost = Net Profit before Tax.</p><p class="structure-intro">Planned source: Work Management → ${installed?'Job Management':'Sales Management'}. Source Management supplies cost assumptions and reviewed records. Original estimates stay unchanged; latest forecasts replace outstanding estimates with actuals once only. Sales and installations are not added together as income. Operating costs apply once per reporting period, not once per job.</p>`+
+        `<p class="structure-flow">Total Sales Price − Direct Cost = Gross Profit. Gross Profit − Operating Cost = Net Profit before Tax.</p><p class="structure-intro">Planned source: Work Management → ${installed?'Job Management':'Sales Management'}. Source Control supplies cost assumptions and reviewed records. Original estimates stay unchanged; latest forecasts replace outstanding estimates with actuals once only. Sales and installations are not added together as income. Operating costs apply once per reporting period, not once per job.</p>`+
         rowList('Related Boards',['sources','clients','payments','targets']);
     }
     if(file==='accounts')return tabs(file,['Approved Heads','New Entry Review'])+(selection[file]==='New Entry Review'?sheet('New Expense / Account Review',['Source Reference','Party / Description','Amount','New Expense / New Head','Proposed Existing Head','Direct / Operating / Other','Fixed / Variable / Mixed','Job / Coverage','Evidence','Reason','Reviewer','Status','Mapping Version'])+`<p class="structure-intro">Planned statuses: Needs Review · Awaiting Evidence · Awaiting Approval · Approved · Rejected · Applied. New expenses do not automatically create new account heads. Vick approves new heads and changes to locked codes. Unknown entries remain visible; no silent zero or duplicate cost. Notifications and approval processing are not active in this shell.</p>`:sheet('Approved Chart of Accounts',['Account Code','Parent Head','Account Name','Reporting Classification','Fixed / Variable / Mixed','Effective Date','Approval Status'])+`<p class="structure-intro">Existing approved codes remain locked. Running Cost classifications have been reviewed against Heads; identified conflicts and unmatched items still need owner review. This shell does not change source data or approve mappings.</p>`);
@@ -82,7 +81,7 @@ export function createStructureShell({icon,escape:esc,render}) {
   function content(file,detail){
     const deepViews={salesperformance:{installed:'Installed This Month'},targets:{calculation:'Calculation Method',projections:'Projections'},review:{week:'Weekly Review',month:'Month End',history:'Close History'},payments:{chase:'Chase Payments'}};
     if(deepViews[file])selection[file]=deepViews[file][detail]||({salesperformance:'Sales This Month',targets:'Monthly Target',review:'Weekly Review',payments:'Payment Register'})[file];
-    const group=FILES[file][1],parent=sections.find(s=>s[1]===group)?.[0];return `<div class="structure-only">${parent!==file?`<a class="structure-back" href="#${parent}">← ${group}</a>`:''}${body(file==='clients'&&detail?'clients-detail':file)}</div>`;
+    const group=FILES[file][1],parent=sections.find(s=>s[1]===group)?.[0];return `<div class="structure-only">${parent!==file&&!visibleSections.includes(group)?`<a class="structure-back" href="#${parent}">← ${group}</a>`:''}${body(file==='clients'&&detail?'clients-detail':file)}</div>`;
   }
   document.addEventListener('click',e=>{const b=e.target.closest('[data-structure-tab]');if(!b)return;const file=b.dataset.structureFile,label=b.dataset.structureTab;const routes={salesperformance:{'Sales This Month':'salesperformance','Installed This Month':'salesperformance/installed'},targets:{'Monthly Target':'targets','Calculation Method':'targets/calculation',Projections:'targets/projections'},review:{'Weekly Review':'review/week','Month End':'review/month','Close History':'review/history'},payments:{'Payment Register':'payments','Chase Payments':'payments/chase'}};if(routes[file]){const hash='#'+routes[file][label];if(location.hash===hash)render();else location.hash=hash;}else{selection[file]=label;render();}});
   return {navigation,render:content};

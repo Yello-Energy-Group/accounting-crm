@@ -10,6 +10,7 @@ import {INVENTORY_KEY,inventoryWorkspace} from './inventory-workspace.js';
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icons = {
+  inventoryControl: '<use href="./inventory-control.svg#shelf"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   box: '<path d="m3 7 9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v10M7.5 4.5l9 5"/>',
@@ -75,23 +76,20 @@ function panel(title, subtitle, body, extra = '', cls = '') { return `<section c
 function empty(title, detail) { return `<div class="empty-state"><h3>${title}</h3>${detail}</div>`; }
 function navigate() {
   const route=resolveRoute(location.hash);
-  shellFile=route.file;shellDetail=route.detail;page=route.legacy;
+  const firstBoard = {business:'dashboard', management:'salesforecast', sources:'accounts', inventory:'inventoryitems'};
+  shellFile=firstBoard[route.file] || route.file;shellDetail=route.detail;page=FILES[shellFile][4];
   $('#sidebar').classList.remove('open'); $('#menu-toggle').setAttribute('aria-expanded', 'false');
   syncNavigation(); window.scrollTo({ top: 0 });
   render();
 }
 function render() {
   const file=FILES[shellFile];
-  const workingInventory=file[1]==='Inventory Control';
-  $('#navigation').innerHTML=structureUI.navigation(shellFile,shellDetail);
-  $('#breadcrumb-title').textContent=file[1];
-  $('#page-title').textContent=file[0];
-  $('#page-description').textContent=file[2];
-  document.title=file[0]+(workingInventory?' · Inventory Management':' · Structure Preview');
-  $('.demo-badge').textContent=workingInventory?'INVENTORY PROTOTYPE':'STRUCTURE ONLY';
-  $('.page-tools').hidden=true;
-  $('#content').innerHTML=workingInventory?(['pricelists','supplierdocs'].includes(shellFile)?performanceUI.file(shellFile):inventoryUI.render(shellFile)):structureUI.render(shellFile,shellDetail);
-  $('.page-footer').innerHTML=workingInventory?'<span>Inventory saved in this browser · Not shared or connected to accounting / Sales CRM</span>':'<span>Structure preview only · Records and figures hidden</span>';
+  const stockBoard = shellFile==='stockoverview' || shellFile==='stocktakes';
+  $('#navigation').innerHTML=structureUI.navigation(stockBoard ? 'stockoverview' : shellFile,shellDetail);
+  $('#content').innerHTML=stockBoard ? `<nav class="stock-board-tabs" aria-label="Stock board views">${[['stockoverview','Stock Overview'],['stocktakes','Stocktake']].map(([id,label])=>`<a href="#${id}" ${id===shellFile?'aria-current="page"':''}>${label}</a>`).join('')}</nav>` : '';
+  $('#breadcrumb-title').textContent=shellFile==='inventory' || file[1]===file[0] ? file[0] : file[1]+' / '+file[0];
+  document.title=file[0]+' · Structure Preview';
+  $('.demo-badge').textContent='STRUCTURE ONLY';
 }
 // Retained working renderer; business data is not rendered during structure review.
 function renderWorkspace() {

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#087F8C" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Inventory Control</title>
+  <g id="shelf" stroke="inherit">
+    <path d="M3 3v18m18-18v18M3 12h18M3 20h18"/>
+    <rect x="6" y="5" width="8" height="7" rx="1"/>
+    <path d="M10 5v2"/>
+    <rect x="10" y="14" width="8" height="6" rx="1"/>
+    <path d="M14 14v2"/>
+  </g>
+</svg>

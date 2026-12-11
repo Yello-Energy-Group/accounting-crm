@@ -2,13 +2,18 @@
 
 ## Purpose and boundaries
 
-Business performance, planning and product inventory control. Gimbla or Xero is the accounting source of truth; Sales CRM owns sales opportunities/orders. No BAS, payroll, bank reconciliation or daily accounting ledger entry. Keep navy #142D4E, teal #087F8C, background #F3F7FA and white surfaces. Preserve existing financial and inventory workflows and data while adopting the navigation agreed below.
+Business performance, planning and product inventory control. Gimbla or Xero is the accounting source of truth; Sales CRM owns sales opportunities/orders. No BAS, payroll, bank reconciliation or daily accounting ledger entry. Use the approved burgundy shell palette below. Preserve existing financial and inventory workflows and data while adopting the navigation agreed below.
 
 ## Developer handover
 
 ### Visible sidebar — 30 November 2026
 
-Show only Business Overview, Management Accounting and Source Management in the shell for now. The current preview uses three direct section links and lists boards on the section page. Preserve other workflows, saved data and old links. The final sidebar style is under review.
+Use “Accounting CRM - YEG” as the sidebar brand.
+
+Use burgundy #741F3B for the sidebar, deep wine #390E1B for the selected board, white text and a warm-white #FAF7F6 workspace. Use Barlow with 16 px sidebar labels, semibold section names and single-line board links. Size the sidebar to fit the longest label.
+Keep section rows compact, with 6 px between each icon and label and 2 px between dropdowns.
+
+Show Business Overview, Forecast Control and Source Control, followed by a fourth top-level tab, Inventory Management (added 11 December 2026). Inventory Management opens Inventory Items and lists the agreed inventory boards. Each sidebar dropdown lists its boards. Open one dropdown at a time. During shell review, every internal page has a blank main panel, including inventory and legacy links. Selecting a board updates the breadcrumb and active navigation. Resume page content only when Vick requests it. Preserve workflows and saved data.
 
 Keep agreed rules, current status and pending decisions in this file as each section is reviewed.
 
@@ -76,13 +81,43 @@ Under Income (100–125), OFP Income (101), Extra Income (102) and Other Income 
 
 **Handover status.** The operational structure is agreed. Ledger and liability mapping is deferred. When that work starts, reference the existing entries. Gimbla or Xero holds the official ledger codes. The 700–799 block is available for future use.
 
+## Inventory Management — 11 December 2026
+
+**Locked operating rules.** The inventory flow and seven requirements below, including the four corrected stocktake reasons, are agreed. Inventory Items will show current quantity on hand on the front register. Each item has a Backend action for product edits, stock movements and update history. Quantity on hand is calculated and read-only. Reservations affect availability. Physically present broken stock counts as on hand and blocked until it leaves or is written off.
+
+**Front register field review.** Use the nine source fields on Inventory - New: Category, Size Explain, Brand of Products, Series, Model Name, Supplier, Price, Cents per Watt and Update Date. Preserve the source price and date as supplier reference information. Link supplier offers to one reviewed SKU. Stage incomplete lines for review. Catalogue entries have no opening quantity; show Pending stocktake until the opening count is verified, including a verified zero. Register column placement is proposed for owner review before implementation.
+
+The CRM owns the stock register, quantities, batch costs, inventory valuation reports and stocktake history. The accounting system holds the general ledger. Reconcile aggregate inventory and cost-of-sales figures later without maintaining a second item register. The approved flow is check stock, buy, receive, reserve, pick and dispatch.
+
+- Inventory Items owns product details and read-only on-hand quantities. Stock Overview & Stocktake is one separate board with two tabs. Stock Overview shows recorded stock. Stocktake is the end-of-month physical count. Record the expected and counted quantities, variance, reason, explanation, supporting evidence, person who counted and reviewer. A draft cannot change on-hand stock. An approved adjustment posts once and updates the register. Keep count and correction history. Purchasing & Receiving and Job Allocation & Dispatch remain separate boards. During shell review show the tab navigation only.
+- Creating a product creates a SKU with zero stock. Calculate quantity from evidenced movements. Counted quantities are observations. Approved adjustments post once and preserve the original count.
+- Report dispatched units sold per SKU for the selected period, with returns and net units visible. Show last sale, days held, remaining quantity and cost. Flag slow or inactive stock for a specials review. Leave thresholds and discount decisions to Vick.
+- Provide optional barcode scanning, locked by default until Vick enables it. Manual SKU selection, quantity entry and evidence remain available.
+- Track supplier funding per receipt or batch, separately from physical status. Show bought-outright and bought-on-credit lists. Track paid, part-paid and outstanding amounts separately so a settled credit purchase retains its original terms. Show outstanding prepayments before receipt separately from stock on hand. Show remaining on-hand cost, cash invested and days held by funding group. Link payment evidence and mark unknown splits pending.
+- Broken stock is blocked immediately. Record SKU, batch, quantity, reporter, custodian, reason and evidence. Track supplier replacement claim or approved write-off. Link replacement receipt to the claim and prevent counting the original and replacement as usable stock together.
+- Stocktake reasons are Missing (confirmed theft), Broken (damaged stock), Human Error (a person missed or misassigned an allocation) and System Error (a verified software or processing fault, such as a duplicated movement). Keep unexplained differences open until evidence establishes the cause.
+- Link each correction to its original record and preserve the reason, evidence and resolution. If stock was already issued, correcting its job allocation changes only the job link. Reverse a verified duplicate movement once. A stocktake correction must never create a sale or revenue.
+- Store expiry on each applicable receipt batch because the same SKU can arrive with different dates. Show days to expiry and sellable quantity by batch for sales planning. Flag near-expiry stock for specials and block expired batches from ordinary allocation. Physical FIFO applies among eligible stock. Any earliest-expiry-first rule requires a separate decision.
+
+### Purchasing, warehouse receipt and job handover — 11 December 2026
+
+- Chase outstanding material from Inventory Management → Purchasing & Receiving. On the affected purchase order or delivery line, the team can see what is outstanding, who is chasing it, the next follow-up date and the supplier’s latest response. Plan a Gmail connection so staff can send follow-ups and read linked replies from that record. A supplier’s reply updates the follow-up history. Warehouse quantities change only when the corresponding stock movement is recorded.
+
+- Work Management CRM will generate the Yello Purchase Order automatically. Link its original PO and job references to the purchasing record. Repeated imports must update the same order. Show bulk-replenishment purchases separately from job purchases. The integration is planned.
+- Record the Supplier Sales Order against the PO. Yello checks items, quantities, prices and delivery arrangements, then records its own order confirmation with who confirmed and when. If the supplier provided a quote, retain it as supporting evidence.
+- Retain five separately identifiable documents: Yello Purchase Order, Supplier Sales Order, Supplier Sales Invoice, Supplier Packing Slip and Supplier Delivery Slip. The supplier provides the invoice and packing slip at pickup or delivery. The delivery slip records arrival at the warehouse. Link documents to the relevant order and delivery, including partial deliveries.
+- At arrival, the receiver compares the physical items with the confirmed order and supplier packing slip. Record date, receiver and actual quantities per SKU and batch. Receipt posts once. Missing or delayed units stay outstanding. Physically received broken units are on hand and blocked. For stock collected from a supplier, record collection separately from arrival at the warehouse.
+- Keep missing quantities, broken items and delivery delays on the purchasing record. For each issue record affected order lines, quantity, expected date, what happened, notes and photos, escalation owner, follow-up date and status. Retain dated updates through resolution or supplier replacement. A supplier short-delivery is a purchasing discrepancy, distinct from the Missing (confirmed theft) stocktake reason.
+- Record Stock Location for the received batch and quantity. Start with a plain location such as an aisle, rack or floor area, a short free-text note and photos. Allow a receipt to be split across locations.
+- Keep both outbound documents on the job. The Yello Packing Slip tells the warehouse what to prepare. The Yello Dispatch Slip records what was actually handed over, the releasing team member, receiving electrician or collector, quantities, time, signed acknowledgement and photo of the material. Deduct once at handover. Record customer delivery confirmation separately where applicable.
+
 ## Inventory requirements agreed with the user, 3 November 2026
 
 - Inventory is product-generic, not tied to solar industry. Product group/category, brand, exact model, unique SKU, barcode, unit and supplier are separate fields. Include small materials, consumables and packaging/unit conversions where configured.
 - One Stock & Demand Overview must show on-hand, blocked, confirmed sales outstanding, unsold rep reservations, available, incoming, minimum, target and shortages by exact product, with category/brand filters and drill-down to source records. Historical dispatched sales must never be subtracted twice.
 - Orders contain multiple categories/SKUs. Sales CRM provides major items; warehouse staff can add small materials. Confirmed sales automatically allocate oldest eligible receipt batches (physical FIFO), with first-confirmed-order priority. Reservations do not reduce on-hand; dispatch does. Partial allocation must show explicit shortages/backorders. No double allocation or negative stock.
 - Rep holds can precede a sale; capture rep, opportunity, quantity, reason and expiry. Convert a hold to a confirmed sales allocation rather than reserving twice. Release expired/cancelled holds. Flag low-stock and obsolete products; require a recorded approval for exceptions.
-- Buying workflow: our PO -> supplier sales quote -> review differences (SKU/specification, quantity, unit, price, freight/tax, substitutions, delivery) -> our approval/confirmation -> supplier sales order and packing slip -> awaiting collection/delivery -> receiving. Supplier sales order is recorded before receipt but must not increase stock until receipt.
+- Follow the purchasing sequence agreed on 11 December above. Review SKU/specification, quantity, unit, price, freight/tax, substitutions and delivery before Yello confirms the supplier sales order. A supplier sales order alone cannot increase on-hand stock.
 - Purchases may replenish bulk stock or supply a specific job. Check available and incoming quantities before buying. Support partial receipts and shortages. Incoming counts only outstanding confirmed supplier orders. Min available stock triggers warning; suggestions consider target, outstanding sales shortage, incoming and supplier pack size. Never auto-purchase from an alert.
 - Supplier packing slip is required for receipt. Quantity entry and photos are the preferred current method; optional barcode/serial scanning must be possible. Record receiver, date, supplier, actual quantities, accepted/damaged items, location and evidence. Track serial uniqueness across receipts and prevent duplicate document processing.
 - Warehouse jobs: reserve -> generate warehouse packing slip -> pick/prepare -> Ready for Dispatch -> generate dispatch slip for pallet and pickup tray -> record collector/releaser/time/evidence -> Collected or Dispatched -> delivery confirmation. Supplier packing slips, our packing slips and dispatch slips are distinct documents. Do not mark a pickup as customer delivery without confirmation.
