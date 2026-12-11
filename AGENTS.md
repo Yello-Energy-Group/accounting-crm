@@ -6,6 +6,17 @@ Business performance, planning and product inventory control. Gimbla or Xero is 
 
 ## Developer handover
 
+### Shared CRM design rules — locked 12 December 2026
+
+Follow Work Management’s Grid Management register and its shared display standards. The local Work Management file `docs/CRM-STANDARDS.md` and the 4 December handover include visual rules beyond the GitHub copy. Use the [Fields Build design section](https://docs.google.com/spreadsheets/d/1Sy3fvPywsgzDAr2Og-ZrCSCeu3j3oV7qCYBDQ43WGA4/edit#gid=1771086953&range=C38:F42) for Accounting’s board layout.
+
+- Use the same layout for Running Cost and Inventory. Show the hero header and related tabs, dashboard, search controls and front register in that order. Keep the approved Accounting burgundy palette, warm-white workspace and Barlow typography.
+- Use consistent type sizes and corner radii by role. Centre panel, KPI and column headings and filter labels. Give KPI cards equal dimensions and a centred value. Counts reflect applied filters and missing values stay visibly pending.
+- Show All first where it applies. Submit applies the displayed selection and Clear restores defaults. Use Australia/Sydney dates, full month names and current year first, then past years descending and future years ascending through at least 2030.
+- Keep the linked product or expense name first, light horizontal and vertical grid lines, compact single-line records and horizontal scrolling. Show workflow status with text as well as colour. Front-register status reflects the underlying record.
+- Inside a record, place the section menu and summary on the left and work and actions on the right. Stack the menu first on phones. Keep notes below their section with author and timestamp, newest first.
+- Fields Build now lists In Hand, Reserved, Sold, Balance and SKU Code for Inventory. These labels do not change the agreed stock calculations. This handover locks the design for implementation.
+
 ### Visible sidebar — 30 November 2026
 
 Use “Accounting CRM - YEG” as the sidebar brand.
