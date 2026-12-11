@@ -6,6 +6,12 @@ Business performance, planning and product inventory control. Gimbla or Xero is 
 
 ## Developer handover
 
+### Inventory Items and Running Cost registers — 12 December 2026
+
+- Inventory Items shows one row per locked SKU. Select the product name to review a catalogue item or open an active item's record. Keep every supplier source row in Catalogue Review. A locked SKU identifies the product. Opening quantities still require an approved stocktake or a recorded receipt.
+- Running Cost lists the source budget items. Select an expense name for its read-only details. Weekly and monthly figures are separate budget views. Actual spending, comparable-week alerts and approval history remain pending.
+- Both registers use the Fields Build layout and keep imported records in the current browser. Load the private catalogue through Catalogue Review and the private register file through Running Cost. Keep both files outside GitHub. Refreshes from Google Sheets are manual.
+
 ### Shared CRM design rules — locked 12 December 2026
 
 Follow Work Management’s Grid Management register and its shared display standards. The local Work Management file `docs/CRM-STANDARDS.md` and the 4 December handover include visual rules beyond the GitHub copy. Use the [Fields Build design section](https://docs.google.com/spreadsheets/d/1Sy3fvPywsgzDAr2Og-ZrCSCeu3j3oV7qCYBDQ43WGA4/edit#gid=1771086953&range=C38:F42) for Accounting’s board layout.

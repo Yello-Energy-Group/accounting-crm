@@ -80,3 +80,27 @@ body, .app-shell { background: #faf7f6; }
 .inventory-workspace .inv-table td { font-size: 15px; }
 .stock-board-tabs a { padding: 10px 2px; color: #47383c; }
 .stock-board-tabs a[aria-current="page"] { border-bottom: 2px solid var(--shell-burgundy); color: var(--shell-burgundy); font-weight: 600; }
+.register-hero { padding: 16px 22px; margin-bottom: 14px; background: #390e1b; color: white; border-radius: 8px; }
+.register-hero h1 { color: inherit; font-size: 24px; font-weight: 600; margin: 0; }
+.front-register { display: grid; gap: 16px; min-width: 0; }
+.front-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.front-metrics div { border: 1px solid #dac6cd; border-radius: 8px; overflow: hidden; text-align: center; background: #fff; }
+.front-metrics span { display: grid; align-content: center; min-height: 42px; background: #741f3b; color: white; font-size: 15px; font-weight: 600; }
+.front-metrics strong { display: block; padding: 10px 4px; color: #390e1b; font-size: clamp(17px,2vw,26px); }
+.front-register form { display:flex; align-items:end; flex-wrap:wrap; gap:10px; background:white; border:1px solid #e5d9dd; border-radius:8px; padding:14px; }
+.front-register form label { display:grid; gap:5px; text-align:center; font-size:14px; min-width:85px; }
+.front-register :is(input,select) { font:inherit; border:1px solid #cfc2c7; border-radius:5px; padding:7px; color:#34232a; }
+.front-register form small { flex-basis:100%; font-size:14px; color:#64565b; }
+.front-register .panel { min-width:0; }
+.front-register .table-wrap { overflow:auto; max-height:66vh; }
+.front-register table { width:100%; border-collapse:separate; border-spacing:0; font-size:15px; }
+.front-register :is(td,th) { white-space:nowrap; border-right:1px solid #e4dadf; border-bottom:1px solid #e4dadf; padding:9px 12px; text-align:center; }
+.front-register th { position:sticky; top:0; z-index:1; background:#f3eaed; color:#442b35; }
+.front-register td:first-child { text-align:left; background:white; }
+.front-register .record-link { background:transparent; border:0; color:#741f3b; text-align:left; font:inherit; font-weight:600; cursor:pointer; }
+.front-register label.button { position:relative; overflow:hidden; cursor:pointer; }
+.front-register label.button input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; }
+.front-register .button.primary { background:#741f3b; color:white; }
+.front-detail div { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px; border-bottom:1px solid #eadfe3; }
+.front-detail dd { margin:0; }
+@media(max-width:660px){.front-metrics{gap:5px}.front-register form label{flex:1;min-width:90px}.front-register form input{min-width:0;width:100%}.front-register .panel-header{flex-wrap:wrap;gap:8px}}

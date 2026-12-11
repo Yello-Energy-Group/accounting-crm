@@ -5,6 +5,7 @@ import { createPerformanceWorkspace } from './performance-ui.js';
 import { FILES, resolveRoute } from './shell-routes.js';
 import { createShell } from './shell-ui.js';
 import { createStructureShell } from './structure-ui.js';
+import {bindFront,renderFront} from './front-register.js';
 import {INVENTORY_KEY,inventoryWorkspace} from './inventory-workspace.js';
 
 const $ = selector => document.querySelector(selector);
@@ -95,12 +96,14 @@ function render() {
   $('#navigation').innerHTML = structureUI.navigation(board?.id || shellFile, shellDetail);
   const tabs = board ? board.views.map(([route, label]) =>
     `<a href="#${route}" ${route === shellFile ? 'aria-current="page"' : ''}>${label}</a>`).join('') : '';
+  const running = shellFile==='running';
+  const hero = title => '<header class="register-hero"><h1>'+escape(title)+'</h1></header>';
   $('#content').innerHTML = board
-    ? `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` + inventoryUI.render(view[2])
-    : '';
+    ? hero(FILES[board.id][0]) + `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` + inventoryUI.render(view[2])
+    : running ? hero('Running Cost')+renderFront('running') : '';
   $('#breadcrumb-title').textContent = board ? 'Inventory Management / ' + FILES[board.id][0] : file[1] === file[0] ? file[0] : file[1] + ' / ' + file[0];
   document.title = file[0] + ' · Accounting CRM';
-  $('.demo-badge').textContent = board ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
+  $('.demo-badge').textContent = board || running ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
 }
 // Retained working renderer; business data is not rendered during structure review.
 function renderWorkspace() {
@@ -368,6 +371,7 @@ function commitPerformance(performance,action) {
 const performanceUI=createPerformanceWorkspace({getState:()=>({...state,warehouse:inventoryRoot.warehouse}),commit:commitPerformance,render,toast,modal,field,selectField,panel});
 const shellUI=createShell({getState:()=>state,icon,escape,panel,performance:performanceUI,legacy:{dashboard:overviewDashboard,reports,notifications,activity,redlines,targets,inventory,cash,review}});
 const structureUI=createStructureShell({icon,escape,render});
+bindFront(render,toast,modal);
 navigate();
 
 
