@@ -89,6 +89,21 @@ function navigate() {
   syncNavigation(); window.scrollTo({ top: 0 });
   render();
 }
+function renderLibrary() {
+  return `<section class="structure-files"><h2>Team reference</h2>
+    <a class="structure-file" href="https://docs.google.com/document/d/1HOsXokQZNPGd-U-V0AAqWy6r4H8T6p7uoyIVDzOdjQk/edit" target="_blank" rel="noopener">Library index</a>
+    <a class="structure-file" href="https://docs.google.com/document/d/1XRnCU8hkd9MylueCh6Ol7iEknTkYhAIHlHlPgYmyb5g/edit" target="_blank" rel="noopener">SKU models and adding a product</a>
+    <a class="structure-file" href="https://docs.google.com/spreadsheets/d/1Sy3fvPywsgzDAr2Og-ZrCSCeu3j3oV7qCYBDQ43WGA4/edit#gid=0" target="_blank" rel="noopener">Locked SKU codes</a>
+    <a class="structure-file" href="https://docs.google.com/spreadsheets/d/1Sy3fvPywsgzDAr2Og-ZrCSCeu3j3oV7qCYBDQ43WGA4/edit#gid=951466396" target="_blank" rel="noopener">Products register</a>
+    <a class="structure-file" href="https://drive.google.com/drive/folders/1zQyfrv2LvXMCnsyUCwJIkeJNtEbbzESw" target="_blank" rel="noopener">CRM Library Data folder</a>
+  </section>
+  <section class="structure-files"><h2>CEC approved product lists</h2>
+    <a class="structure-file" href="https://docs.google.com/spreadsheets/d/1EJdJwlZYVePrXhev_C16AN5QnJiui3nb/edit" target="_blank" rel="noopener">Solar panels (Excel)</a>
+    <a class="structure-file" href="https://docs.google.com/spreadsheets/d/13rKrSNUlwakk_3qgb-oKOiDqtLQ16B-H/edit" target="_blank" rel="noopener">Inverters (Excel)</a>
+    <a class="structure-file" href="https://docs.google.com/spreadsheets/d/12foNaNxaQlzXGrWYM-BJ1aBoENlpBFYJ/edit" target="_blank" rel="noopener">Solar batteries (Excel)</a>
+    <a class="structure-file" href="https://cer.gov.au/schemes/renewable-energy-target/small-scale-renewable-energy-scheme/small-scale-technology-certificates/create-small-scale-technology-certificates" target="_blank" rel="noopener">Regulator download page</a>
+  </section>`;
+}
 function render() {
   const file=FILES[shellFile];
   const board = inventoryBoards.find(group => group.views.some(([route]) => route === shellFile));
@@ -100,10 +115,11 @@ function render() {
   const hero = title => '<header class="register-hero"><h1>'+escape(title)+'</h1></header>';
   $('#content').innerHTML = board
     ? hero(FILES[board.id][0]) + `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` + inventoryUI.render(view[2])
-    : running ? hero('Running Cost')+renderFront('running') : '';
+    : running ? hero('Running Cost')+renderFront('running')
+    : shellFile==='documentlibrary' ? hero('Document Library')+renderLibrary() : '';
   $('#breadcrumb-title').textContent = board ? 'Inventory Management / ' + FILES[board.id][0] : file[1] === file[0] ? file[0] : file[1] + ' / ' + file[0];
   document.title = file[0] + ' · Accounting CRM';
-  $('.demo-badge').textContent = board || running ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
+  $('.demo-badge').textContent = board || running || shellFile==='documentlibrary' ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
 }
 // Retained working renderer; business data is not rendered during structure review.
 function renderWorkspace() {

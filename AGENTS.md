@@ -6,7 +6,24 @@ Business performance, planning and product inventory control. Gimbla or Xero is 
 
 ## Developer handover
 
+Source Control → Document Library is the team's index for SKU ranges, adding a product and the CEC panel, inverter and battery lists. Keep the reference files in CRM Library Data on Drive. The Excel lists are dated snapshots. Check the regulator for newer editions.
+
 ### Inventory Items and Running Cost registers — 12 December 2026
+
+- Inventory Items opens on All dates. Clear restores All dates so earlier and undated products remain visible. Running Cost opens on the current Sydney month and year. Inventory alerts stay visible independently of period filters for verified stock below minimum and warehouse material within three calendar months of a known batch or CEC expiry.
+- Show Yello Energy Group as supplier while stock is physically held. Retain receipt suppliers and original purchase records. Purchase orders for lines within two calendar months of a known supplier batch or CEC expiry require a named management approver. Alerts and approval capture operate in the browser workspace.
+- Keep Manufacturer and Exact model right-aligned in CEC details before Record history. Exact model uses the verified model where available and otherwise displays the supplier model. Omit the separate Product model column from the register.
+
+- Orange highlighting in the inventory workbook means Vick has approved that entry. Track CEC product listing separately using the official model lists.
+
+- In the Inventory Items dashboard and category selector, show All first, then Panels, Hybrid inverters and Grid-tied inverters. Follow the workbook’s locked SKU range order for the remaining categories.
+
+- Record history shows SKU status. Active and Dead use the existing stock policy flag for obsolete items. Set the status when creating or editing a product. Catalogue rows awaiting creation show a dash. A SKU’s status does not change its quantity or historical records.
+
+- The Inventory Items dashboard shows All and a clickable count per product category. Count distinct register items, including items awaiting review. Clicking a category immediately filters the register and updates its category selector. Search and period filters still apply.
+
+- Inventory Items uses two header rows. Group columns under Product details, Specifications, Supplier and pricing, Stock position, CEC details and Record history. Keep the top scrollbar in sync with the table. Freeze Product name, Status and Category through horizontal scrolling.
+- Highlight Status, Category, Series, Size, Phase type, SKU status and Supplier with pale burgundy boxes. Use one text size, equal box heights and similar widths, with room for model codes. Align stock quantities in equal-width columns. Use sentence case for ordinary labels and preserve brand names, units and codes.
 
 - Inventory Items shows one row per locked SKU. Select the product name to review a catalogue item or open an active item's record. Keep every supplier source row in Catalogue Review. A locked SKU identifies the product. Opening quantities still require an approved stocktake or a recorded receipt.
 - Running Cost lists the source budget items. Select an expense name for its read-only details. Weekly and monthly figures are separate budget views. Actual spending, comparable-week alerts and approval history remain pending.

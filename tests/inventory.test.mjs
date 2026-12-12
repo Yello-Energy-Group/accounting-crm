@@ -112,3 +112,13 @@ test('whole-unit products reject fractional sales and duplicate barcodes are blo
  assert.throws(()=>run(fresh(),{type:'order',reference:'HALF',customer:'Client',lines:[{sku,quantity:0.5}]}),/whole units/);
  assert.throws(()=>run(fresh(),{type:'updateProduct',sku:'SKU-001',brand:'Brand',model:'Model',name:'Changed',category:'Category',location:'Main',barcode:sku}),/Barcode/);
 });
+
+test('purchase expiry stop includes the two-month boundary and retains management approval',()=>{
+  const w=fresh(), base={type:'purchase',reference:'Expiry test',supplier:'SUP-001'};
+  const order=expiry=>({...base,lines:[{sku,quantity:1,price:10,expiry}]});
+  assert.throws(()=>run(w,order('2027-01-03')),/Management approval/);
+  assert.equal(run(w,order('2027-01-04')).result.lines.length,1);
+  assert.equal(run(w,{...order('2027-01-03'),approver:'Manager'}).result.approver,'Manager');
+  w.products.find(p=>p.id===sku).listingExpiry='03 Jan 2027';
+  assert.throws(()=>run(w,order('')),/Management approval/);
+});

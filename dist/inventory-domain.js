@@ -35,6 +35,17 @@ function reservedByBatch(w, now) {
 }
 const sydneyDay = new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'});
 function expired(batch,now){return batch.expiry && batch.expiry < sydneyDay.format(new Date(now));}
+export function expiryWindow(value, months, now = new Date()) {
+  if (!value) return '';
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+  const time = Date.parse(iso ? iso + 'T00:00:00Z' : value + ' 00:00:00 GMT');
+  if (!Number.isFinite(time)) return '';
+  const day = sydneyDay.format(new Date(now));
+  const start = new Date(day + 'T00:00:00Z');
+  const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months + 1, 0));
+  end.setUTCDate(Math.min(start.getUTCDate(), end.getUTCDate()));
+  return time < start.getTime() ? 'Expired' : time <= end.getTime() ? 'Expiring' : '';
+}
 function takeAllocation(w, sku, requested, now) {
   const occupied = reservedByBatch(w, now), result = [];
   let remaining = requested;
@@ -118,7 +129,7 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
       const id=required(input.sku,'SKU').toUpperCase(),barcode=String(input.barcode||'').trim();
       if(w.products.some(p=>p.id.toUpperCase()===id||barcode&&p.barcode===barcode))throw new Error('SKU or barcode already exists.');
       if(w.products.some(p=>p.brand.toLowerCase()===String(input.brand).trim().toLowerCase()&&p.model.toLowerCase()===String(input.model).trim().toLowerCase()&&p.unit===input.unit))throw new Error('That brand, model and stock unit already exists. Use its existing SKU.');
-      result={id,name:required(input.name,'Product name'),brand:required(input.brand,'Brand'),model:required(input.model,'Model'),category:required(input.category,'Category'),unit:required(input.unit,'Stock unit'),barcode,location:required(input.location,'Location'),supplier:input.supplier||'',min:qty(input.min,true),target:qty(input.target,true),pack:qty(input.pack),leadDays:qty(input.leadDays,true),cost:qty(input.cost,true),obsolete:!!input.obsolete,serialTracked:!!input.serialTracked};
+      result={id,name:required(input.name,'Product name'),brand:required(input.brand,'Brand'),model:required(input.model,'Model'),category:required(input.category,'Category'),unit:required(input.unit,'Stock unit'),barcode,location:required(input.location,'Location'),supplier:input.supplier||'',min:qty(input.min,true),target:qty(input.target,true),pack:qty(input.pack),leadDays:qty(input.leadDays,true),cost:qty(input.cost,true),listingExpiry:input.listingExpiry||'',obsolete:!!input.obsolete,serialTracked:!!input.serialTracked};
       if(!['each','metre','roll','box','pack','kg'].includes(result.unit))throw new Error('Choose a supported stock unit.');
       if(result.supplier&&!w.suppliers.some(s=>s.id===result.supplier))throw new Error('Choose a valid supplier.');
       if(input.catalogueSource){if(w.products.some(p=>p.catalogueSource===input.catalogueSource))throw new Error('This source row already has a product.');result.catalogueSource=String(input.catalogueSource);}
@@ -129,6 +140,7 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
       const p=product(w,input.sku),barcode=String(input.barcode||'').trim(),brand=required(input.brand,'Brand'),model=required(input.model,'Model');
       if(barcode&&w.products.some(x=>x.id!==p.id&&x.barcode===barcode))throw new Error('Barcode already belongs to another SKU.');
       if(w.products.some(x=>x.id!==p.id&&x.brand.toLowerCase()===brand.toLowerCase()&&x.model.toLowerCase()===model.toLowerCase()&&x.unit===p.unit))throw new Error('Another SKU already represents this brand, model and unit.');
+      if (typeof input.obsolete === 'boolean') p.obsolete = input.obsolete;
       Object.assign(p,{name:required(input.name,'Product name'),brand,model,category:required(input.category,'Category'),barcode,location:required(input.location,'Default location'),supplier:input.supplier||p.supplier});result=p;break;
     }
     case 'policy': {
@@ -153,7 +165,9 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
     case 'cancelOrder': {const o=find(w,'orders',input.id);if(!openOrder(o)||o.lines.some(l=>l.dispatched>0))throw new Error('This order cannot be cancelled. Use a return for dispatched material.');o.status='Cancelled';o.reason=required(input.reason,'Cancellation reason');o.lines.forEach(l=>l.allocations=[]);allocateOutstanding(w,now);result=o;break;}
     case 'purchase': {
       find(w,'suppliers',input.supplier);const reference=required(input.reference,'Purchase order reference');if(w.purchases.some(p=>p.reference.toLowerCase()===reference.toLowerCase()))throw new Error('Purchase order reference already exists.');
-      const lines=validateLines(w,input.lines).map(l=>({sku:l.sku,quantity:l.quantity,price:qty(l.price,true),received:0}));
+      const lines=validateLines(w,input.lines).map(l=>({sku:l.sku,quantity:l.quantity,price:qty(l.price,true),received:0,expiry:l.expiry||'',listingExpiry:l.listingExpiry||product(w,l.sku).listingExpiry||''}));
+      const restricted = lines.filter(l => [l.expiry,l.listingExpiry].some(d => expiryWindow(d,2,now)));
+      if (restricted.length && !String(input.approver || '').trim()) throw new Error('Management approval required before ordering expiring material: ' + restricted.map(l=>l.sku).join(', '));
       if(lines.some(l=>product(w,l.sku).obsolete)&&!String(input.approver||'').trim())throw new Error('Discontinued / obsolete purchases require a recorded approving person.');
       result={id:next(w,'PO'),reference,supplier:input.supplier,job:input.job||'Bulk replenishment',expected:input.expected||'',approver:input.approver||'',status:'PO sent',lines,created:now,history:[],receipts:[]};w.purchases.push(result);break;
     }
@@ -223,8 +237,8 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
           claim.creditStatus=replaced+l.quantity===-claim.quantity?'Replacement received':'Part replaced';
         }
         l.serials=serials;l.damaged=damaged;const location=required(l.location||input.location,'Receiving / bin location'),accepted=r(l.quantity-damaged),receiptBatches=[];
-        if(accepted>0){const b={id:next(w,'BAT'),sku:l.sku,quantity:accepted,blocked:0,expiry:l.expiry||'',funding:input.funding||'Pending',received:now,cost:ordered.price,location,source:reference,serials:serials.slice(0,accepted)};w.batches.push(b);receiptBatches.push(b.id);}
-        if(damaged>0){const b={id:next(w,'BAT'),sku:l.sku,quantity:damaged,blocked:damaged,expiry:l.expiry||'',funding:input.funding||'Pending',received:now,cost:ordered.price,location:location+' / damaged hold',source:reference,serials:serials.slice(accepted)};w.batches.push(b);receiptBatches.push(b.id);}
+        if(accepted>0){const b={id:next(w,'BAT'),sku:l.sku,quantity:accepted,blocked:0,expiry:l.expiry||'',funding:input.funding||'Pending',received:now,cost:ordered.price,location,supplier:po.supplier,source:reference,serials:serials.slice(0,accepted)};w.batches.push(b);receiptBatches.push(b.id);}
+        if(damaged>0){const b={id:next(w,'BAT'),sku:l.sku,quantity:damaged,blocked:damaged,expiry:l.expiry||'',funding:input.funding||'Pending',received:now,cost:ordered.price,location:location+' / damaged hold',supplier:po.supplier,source:reference,serials:serials.slice(accepted)};w.batches.push(b);receiptBatches.push(b.id);}
         ordered.received=r(ordered.received+l.quantity);movement(w,now,actor,'Receipt',l.sku,l.quantity,reference,{batches:receiptBatches,blocked:damaged,evidence:ev});
       }
       result={id:next(w,'REC'),purchase:po.id,reference,packingSlip,invoice:input.invoice||'',deliverySlip:input.deliverySlip||'',locationNote:input.locationNote||'',funding:input.funding||'Pending',at:now,actor,lines,evidence:ev};w.receipts.push(result);po.receipts.push(result.id);po.status=po.lines.every(l=>l.received===l.quantity)?'Received':'Part received';allocateOutstanding(w,now);break;

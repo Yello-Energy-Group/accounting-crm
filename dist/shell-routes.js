@@ -24,6 +24,7 @@ export const FILES = {
  accounts:['Chart of Accounts','Source Control','Review locked account heads and their approved reporting classification.','file','overview'],
  bankreview:['Bank Statement Review','Source Control','Tally statement lines against supporting records; review unmatched items.','wallet','overview'],
  sourcedocs:['Source Documents','Source Control','Register supporting source files, coverage and review status.','file','overview'],
+ documentlibrary:['Document Library','Source Control','SKU rules and approved product lists.','file','overview'],
  reports:['Reports','Business Overview','Profit, cost, cash and inventory reports in one place.','file','control'],
  notifications:['Notifications','Business Overview','Review alerts and updates that need attention.','bell','control'],
  tasks:['Tasks','Business Overview','Actions, owners and due dates for the team.','check','overview'],
@@ -57,7 +58,7 @@ export const GROUPS = [
  ['Business Overview','grid',['dashboard','reports','notifications','tasks','activity','redlines']],
  ['Work Files','briefcase',['workfiles','clients','upcoming','payments','operating','income','expenses','equity','cash']],
  ['Forecast Control','trend',['management','salesforecast','profitloss','targets']],
- ['Source Control','file',['sources','accounts','running','bankreview','sourcedocs']],
+ ['Source Control','file',['sources','accounts','running','bankreview','sourcedocs','documentlibrary']],
  ['Inventory Management','inventoryControl',['inventoryitems','stockoverview','purchaseandreceive','allocateanddispatch']],
  ['Inventory Control','inventoryControl',['inventory','supplieraccounts','pricelists','supplierdocs']],
  ['Review & Month End','check',['review']]
