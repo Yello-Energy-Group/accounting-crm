@@ -44,6 +44,9 @@ export const FILES = {
  gross:['Gross Profit','Forecast Control','Customer income less Supplier, Wages, Comms, Electrician and Material.','trend','overview'],
  final:['Final Margin','Forecast Control','Earned income less direct and operating costs, before income tax.','pie','overview'],
  targets:['Break-even & Sales Targets','Forecast Control','Set weekly and monthly sales goals from costs, margins and desired net profit.','target','targets'],
+ inventoryfunding:['Prepaid & Credit Inventory','Prepaid & Credit Inventory','Stock by purchase terms and payments.','file','inventory'],
+ supplierdirectory:['Supplier Directory','Inventory Management','Supplier categories, contacts, terms and lead times.','people','inventory'],
+ activeinventory:['Active Inventory','Inventory Management','Items received against purchases and their current stock.','box','inventory'],
  inventoryitems:['Inventory Items','Inventory Management','Product register, product details and calculated quantity on hand.','box','inventory'],
  stockoverview:['Stock Overview & Stocktake','Inventory Management','Stock visibility and month-end stocktakes.','grid','inventory'],
  purchaseandreceive:['Purchasing & Receiving','Inventory Management','Supplier orders and actual receipts.','file','inventory'],
@@ -59,7 +62,7 @@ export const GROUPS = [
  ['Work Files','briefcase',['workfiles','clients','upcoming','payments','operating','income','expenses','equity','cash']],
  ['Forecast Control','trend',['management','salesforecast','profitloss','targets']],
  ['Source Control','file',['sources','accounts','running','bankreview','sourcedocs','documentlibrary']],
- ['Inventory Management','inventoryControl',['inventoryitems','stockoverview','purchaseandreceive','allocateanddispatch']],
+ ['Inventory Management','inventoryControl',['inventoryitems','stockoverview','purchaseandreceive','allocateanddispatch','supplierdirectory']],
  ['Inventory Control','inventoryControl',['inventory','supplieraccounts','pricelists','supplierdocs']],
  ['Review & Month End','check',['review']]
 ];
@@ -71,5 +74,5 @@ export function resolveRoute(hash) {
   if(raw==='overview')file=({profit:'gross',money:'income',chasing:'payments',income:'dashboard',sources:'reports'})[sub]||'business';
   if(raw==='control')file=({activity:'activity',notifications:'notifications',redlines:'redlines'})[sub]||'reports';
   if(!FILES[file])file='business';
-  return {file,detail:['clients','targets','review','payments'].includes(file)?sub||'':'',legacy:FILES[file][4]};
+  return {file,detail:['clients','targets','review','payments','accounts'].includes(file)?sub||'':'',legacy:FILES[file][4]};
 }

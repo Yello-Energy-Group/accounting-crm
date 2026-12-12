@@ -10,7 +10,7 @@ export function createStructureShell({icon,escape:esc,render}) {
   const compare=()=>`<div class="structure-comparison" aria-label="Comparison layout"><span>Estimated</span><span>Actual</span><span>Difference</span></div>`;
   function tabs(file,labels){const selected=selection[file]||labels[0];return `<div class="structure-tabs" role="tablist" aria-label="${FILES[file][0]} views">${labels.map(label=>`<button type="button" role="tab" aria-selected="${selected===label}" class="${selected===label?'active':''}" data-structure-file="${file}" data-structure-tab="${label}">${label}</button>`).join('')}</div>`;}
   function navigation(file) {
-    return GROUPS.filter(([label]) => visibleSections.includes(label)).map(([label, symbol, files]) => {
+    const dropdowns = GROUPS.filter(([label]) => visibleSections.includes(label)).map(([label, symbol, files]) => {
       const active = FILES[file][1] === label;
       const links = files.filter(id => FILES[id][0] !== label).map(id => {
         const current = id === file ? 'class="structure-board-link active" aria-current="page"' : 'class="structure-board-link"';
@@ -18,6 +18,9 @@ export function createStructureShell({icon,escape:esc,render}) {
       }).join('');
       return `<details class="structure-nav-group" name="sidebar-sections" ${active ? 'open' : ''}><summary class="nav-item section-link ${active ? 'active' : ''}">${icon(symbol)}<span>${label}</span><span class="structure-chevron" aria-hidden="true">⌄</span></summary><div class="structure-nav-links">${links}</div></details>`;
     }).join('');
+    const funding = FILES.inventoryfunding;
+    const current = file === 'inventoryfunding';
+    return dropdowns + `<a href="#inventoryfunding" class="nav-item section-link ${current ? 'active' : ''}" ${current ? 'aria-current="page"' : ''}>${icon(funding[3])}<span>${funding[0]}</span></a>`;
   }
   function body(file){
     if(file==='workfiles')return rowList('Client Work',['clients','upcoming','payments'])+rowList('Cost Work',['operating'])+rowList('Money Records',['income','expenses','equity','cash']);

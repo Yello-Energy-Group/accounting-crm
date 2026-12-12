@@ -5,8 +5,8 @@ import { createPerformanceWorkspace } from './performance-ui.js';
 import { FILES, resolveRoute } from './shell-routes.js';
 import { createShell } from './shell-ui.js';
 import { createStructureShell } from './structure-ui.js';
-import {bindFront,renderFront} from './front-register.js';
-import {INVENTORY_KEY,inventoryWorkspace} from './inventory-workspace.js';
+import {bindFront,renderFront,renderAccounts} from './front-register.js';
+import {withApprovedSuppliers,INVENTORY_KEY,inventoryWorkspace} from './inventory-workspace.js';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -52,7 +52,7 @@ let page = 'overview', controlTab = 'reports', expenseView = 'monthly', reviewVi
 let runningTab = 'register', targetTab = 'target', overviewTab = 'summary';
 let shellFile='dashboard',shellDetail='';
 let savedInventory;try{savedInventory=JSON.parse(localStorage.getItem(INVENTORY_KEY));}catch{}
-const inventoryRoot={warehouse:inventoryWorkspace(savedInventory,state.warehouse)};
+const inventoryRoot={warehouse:withApprovedSuppliers(inventoryWorkspace(savedInventory,state.warehouse))};
 const calculationDrafts = {};
 const initialHeads = ['People', 'Premises', 'Sales & Marketing', 'Vehicles & Travel', 'Systems & Administration', 'Finance & Insurance'];
 state.costHeads ??= [...initialHeads];
@@ -76,9 +76,12 @@ function context() { const p = period(); return `<div class="context-strip"><div
 function panel(title, subtitle, body, extra = '', cls = '') { return `<section class="panel ${cls}"><div class="panel-header"><div><h2>${title}</h2>${subtitle ? `<p>${subtitle}</p>` : ''}</div>${extra}</div>${body}</section>`; }
 function empty(title, detail) { return `<div class="empty-state"><h3>${title}</h3>${detail}</div>`; }
 const inventoryBoards = [
-  {id:'inventoryitems', views:[['inventoryitems','Inventory Items','products'],['cataloguereview','Catalogue Review','cataloguereview']]},
+  {id:'supplierdirectory', views:[['supplierdirectory','Supplier Directory','supplieraccounts']]},
+  {id:'inventoryitems', views:[['inventoryitems','Inventory Items','products'],['activeinventory','Active Inventory','activeinventory']]},
+  {id:'cataloguereview', views:[['cataloguereview','Catalogue Review','cataloguereview']]},
   {id:'stockoverview', views:[['stockoverview','Stock Overview','stock'],['stocktakes','Stocktake','stocktakes']]},
-  {id:'purchaseandreceive', views:[['purchaseandreceive','Purchase Orders','purchasing'],['receiving','Receiving','receiving'],['buying','Buying Planner','buying'],['valuation','Stock Funding','valuation']]},
+  {id:'purchaseandreceive', views:[['purchaseandreceive','Purchase Orders','purchasing'],['receiving','Receiving','receiving'],['buying','Buying Planner','buying']]},
+  {id:'inventoryfunding', views:[['inventoryfunding','Stock and payments','inventoryfunding'],['valuation','Valuation','valuation']]},
   {id:'allocateanddispatch', views:[['allocateanddispatch','Jobs & Dispatch','dispatch'],['reservations','Rep Holds','reservations'],['quickissues','Quick Issues','quickissues'],['returns','Returns & Damage','returns'],['evidence','Movement History','evidence']]}
 ];
 function navigate() {
@@ -114,12 +117,13 @@ function render() {
   const running = shellFile==='running';
   const hero = title => '<header class="register-hero"><h1>'+escape(title)+'</h1></header>';
   $('#content').innerHTML = board
-    ? hero(FILES[board.id][0]) + `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` + inventoryUI.render(view[2])
+    ? hero(FILES[board.id][0]) + (board.views.length > 1 ? `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` : '') + inventoryUI.render(view[2])
     : running ? hero('Running Cost')+renderFront('running')
+    : shellFile==='accounts' ? hero('Chart of Accounts')+renderAccounts(shellDetail)
     : shellFile==='documentlibrary' ? hero('Document Library')+renderLibrary() : '';
-  $('#breadcrumb-title').textContent = board ? 'Inventory Management / ' + FILES[board.id][0] : file[1] === file[0] ? file[0] : file[1] + ' / ' + file[0];
+  $('#breadcrumb-title').textContent = board ? (board.id==='inventoryfunding' ? FILES[board.id][0]+' / '+view[1] : 'Inventory Management / '+FILES[board.id][0]) : file[1] === file[0] ? file[0] : file[1] + ' / ' + file[0];
   document.title = file[0] + ' · Accounting CRM';
-  $('.demo-badge').textContent = board || running || shellFile==='documentlibrary' ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
+  $('.demo-badge').textContent = board || running || shellFile==='accounts' || shellFile==='documentlibrary' ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
 }
 // Retained working renderer; business data is not rendered during structure review.
 function renderWorkspace() {
@@ -341,7 +345,7 @@ const actions={
   'edit-threshold':()=>modal('GP red line threshold',field('gp','Minimum actual GP margin (%)',state.thresholds.gp,'number','','min="0" max="100" step="0.1" required'),data=>{const gp=Number(data.get('gp'));if(!Number.isFinite(gp)||gp<0||gp>100)throw new Error('Enter a threshold between 0 and 100.');state.thresholds.gp=gp;log('Red line rule updated',`Minimum actual GP margin set to ${gp}%.`);})
 };
 document.addEventListener('click',event=>{const el=event.target.closest('[data-action]');if(!el)return;try{actions[el.dataset.action]?.(el);}catch(error){toast(error.message);}});
-$('#dialog-form').addEventListener('submit',event=>{event.preventDefault();try{submitDialog?.(new FormData(event.currentTarget));$('#dialog').close();render();toast('Saved in this browser demo.');}catch(error){$('#form-error').textContent=error.message;}});
+$('#dialog-form').addEventListener('submit',event=>{event.preventDefault();try{if(submitDialog?.(new FormData(event.currentTarget))===false)return;$('#dialog').close();render();toast('Saved in this browser demo.');}catch(error){$('#form-error').textContent=error.message;}});
 $('#dialog-close').addEventListener('click',()=>$('#dialog').close());$('#dialog-cancel').addEventListener('click',()=>$('#dialog').close());
 $('#period').addEventListener('change',event=>{state.selected=event.target.value;persist();render();});
 $('#page-action').addEventListener('click',()=>{try{if(['clients','upcoming'].includes(shellFile)){performanceUI.action('deal');return;}if(shellFile==='tasks'){performanceUI.action('task');return;}if(shellFile==='running'){editCost();return;}if(!['dashboard','reports','targets','inventory','cash','review'].includes(shellFile)){performanceUI.export();return;}({overview:()=>exportReport('profit'),targets:editTarget,running:()=>editCost(),inventory:()=>inventoryUI.addProduct(),cash:allocate,review:editForecast,control:()=>exportReport('profit')}[page])();}catch(error){toast(error.message);}});

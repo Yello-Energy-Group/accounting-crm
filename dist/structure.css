@@ -112,10 +112,18 @@ inventory-scroll-bar + .table-wrap :is(th,td):first-child { left:var(--frozen-0)
 inventory-scroll-bar + .table-wrap :is(th,td):nth-child(2) { left:var(--frozen-1); }
 inventory-scroll-bar + .table-wrap :is(th,td):nth-child(3) { left:var(--frozen-2); box-shadow:2px 0 2px #390e1b22; }
 inventory-scroll-bar + .table-wrap td:nth-child(-n+3) { background:white; z-index:1; }
+inventory-scroll-bar + .table-wrap .record-link { width:clamp(13rem,18vw,18rem); display:block; white-space:normal; overflow-wrap:anywhere; }
 inventory-scroll-bar + .table-wrap th:nth-child(-n+3) { z-index:3; }
 .front-register .inventory-groups th { background:#741f3b; color:white; font-size:15px; border-color:#a56178; }
 inventory-scroll-bar + .table-wrap .inventory-groups th:not(:first-child) { left:auto; z-index:2; box-shadow:none; }
 .inventory-groups + tr th { top:var(--group-height); }
+.inventory-groups + tr th:nth-last-child(-n+5),
+inventory-scroll-bar + .table-wrap tbody tr td:nth-last-child(-n+5) {
+  box-sizing:border-box;
+  width:12rem;
+  min-width:12rem;
+  max-width:12rem;
+}
 .front-register .item-field { display:inline-block; box-sizing:border-box; min-width:9rem; padding:4px 8px; line-height:1.4; background:#f5e7ec; color:#532438; font-size:15px; }
 .front-register .item-model { min-width:14rem; }
 inventory-scroll-bar + .table-wrap td { font-variant-numeric:tabular-nums; }
@@ -145,3 +153,9 @@ inventory-scroll-bar + .table-wrap td:nth-child(n+14):nth-child(-n+17) { min-wid
   .category-dashboard button:first-child { grid-column:1; grid-row:span 2; grid-template-columns:1fr; justify-items:center; text-align:center; }
 }
 .front-register .register-right { text-align:right; }
+.account-guide dl { margin:0; padding:16px 22px; }
+.account-guide dt { font-weight:600; }
+.account-guide dd { margin:4px 0 16px; max-width:85ch; }
+.account-guide dd:last-child { margin-bottom:0; }
+.account-guide :is(th,td) { text-align:left; }
+.account-guide td:last-child { white-space:normal; min-width:24ch; }

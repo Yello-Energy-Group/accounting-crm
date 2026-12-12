@@ -1,4 +1,19 @@
 export const INVENTORY_KEY='accounting-crm-inventory-v1';
+export function withApprovedSuppliers(warehouse) {
+  const tradeSuppliers = ['CES', 'Maxel', 'NES'];
+  const names = ['OSW', 'Energy Spurt', 'Solar Juice', 'Go Solar', 'Sol Distribution', ...tradeSuppliers];
+  for (const name of names) {
+    let record = warehouse.suppliers.find(s => s.name.trim().toLowerCase() === name.toLowerCase());
+    if (!record) {
+      record = {id:'supplier-' + name.toLowerCase().replaceAll(' ', '-'), name, contact:'', terms:'', leadDays:null};
+      warehouse.suppliers.push(record);
+    }
+    if (tradeSuppliers.includes(name)) {
+      record.categories = [...new Set([...(record.categories || []), 'Electricals', 'Roofing Material'])];
+    }
+  }
+  return warehouse;
+}
 export function emptyWarehouse(){return {version:1,revision:0,sequence:100,products:[],suppliers:[],batches:[],orders:[],holds:[],purchases:[],receipts:[],movements:[],quickIssues:[],counts:[],offers:[],audit:[],catalogueReview:[]};}
 export function inventoryWorkspace(saved,legacy){
   if(saved?.version===1&&Array.isArray(saved.products)&&Array.isArray(saved.movements))return structuredClone(saved);

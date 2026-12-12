@@ -6,9 +6,23 @@ Business performance, planning and product inventory control. Gimbla or Xero is 
 
 ## Developer handover
 
+### Pull and run — 12 December 2026
+
+Use the `main` branch of `Yello-Energy-Group/accounting-crm`. From an existing checkout, run `git pull --ff-only origin main`, then `node scripts/serve.mjs`. Open `http://127.0.0.1:4173/#accounts`. The Account guide is at `#accounts/guide`, Running Cost at `#running`, Active Inventory at `#activeinventory` and Supplier Directory at `#supplierdirectory`.
+
+The code and handover are shared on GitHub. Finance and inventory records stay in the recording browser. For a fresh browser, use Running Cost → Import register data with the private finance register file to load both COA and Running Cost. Use Catalogue Review for the private inventory imports. Obtain those files separately from Vick. Importing a fresh finance snapshot replaces local edits, so review changes before importing.
+
 Source Control → Document Library is the team's index for SKU ranges, adding a product and the CEC panel, inverter and battery lists. Keep the reference files in CRM Library Data on Drive. The Excel lists are dated snapshots. Check the regulator for newer editions.
 
 ### Inventory Items and Running Cost registers — 12 December 2026
+
+- Edit entry, Add supplier and Add product require Review details followed by Confirm save. Back to edit keeps the draft, and Cancel discards it. Apply this rule to catalogue review and active product edits as well.
+
+- Inventory Items groups Edit entry, Add supplier and Add product above the register. Catalogue Review holds the manual JSON import. Prepaid & Credit Inventory has its own sidebar link below Inventory Management, outside every dropdown. It reads receipt batches and evidenced payments. Record original funding, agreed terms and payment method at receipt. Advances awaiting delivery are separate from on-hand stock.
+
+- Give the four Record history columns equal widths. Existing register rows with no creation date use 12 December 2026. New catalogue rows use their first import date and keep it on repeat imports. Approval is recorded separately.
+
+- Use compact product names in the front register. Show size, phase and variant once, keep the full source name searchable and wrap longer names within the frozen column. Use the CEC date for the matched model. A battery system listing requires the matching configuration.
 
 - Inventory Items opens on All dates. Clear restores All dates so earlier and undated products remain visible. Running Cost opens on the current Sydney month and year. Inventory alerts stay visible independently of period filters for verified stock below minimum and warehouse material within three calendar months of a known batch or CEC expiry.
 - Show Yello Energy Group as supplier while stock is physically held. Retain receipt suppliers and original purchase records. Purchase orders for lines within two calendar months of a known supplier batch or CEC expiry require a named management approver. Alerts and approval capture operate in the browser workspace.
@@ -69,6 +83,11 @@ This agreement supersedes earlier navigation placements and the combined Sales &
 
 ## Chart of Accounts
 
+The register opens on All and filters by the classifications in the imported COA. Show Total Cash with Revenue. Right-align the Category description and Bank transaction examples headings and entries.
+The Account guide tab reads head numbers and descriptions from the same imported register. Keep its plain-English classification and reporting notes alongside that lookup.
+
+Running Cost entries have an Edit button. Review the current and proposed values, then confirm the save. Changing the annual budget updates the monthly and weekly equivalents. Edits are saved in this browser.
+
 ### Running Cost review and new-entry tally contract — 29 November 2026
 
 - Live Heads/Running Cost review is documented in [Source tally rules](docs/source-tally-rules.md). The initial review was read-only; subsequent owner-approved changes are listed below. The source already has Direct/Operating classification; do not treat it as missing or all overhead. Keep it separate from Fixed/Variable, Frequency and budget confidence. Existing locked codes remain unchanged.
@@ -119,9 +138,19 @@ Under Income (100–125), OFP Income (101), Extra Income (102) and Other Income 
 
 ### SKU codes locked by Vick — 12 December 2026
 
+The inventory supplier directory includes OSW, Energy Spurt, Solar Juice, Go Solar and Sol Distribution. CES, Maxel and NES each supply both Electricals and Roofing Material. Use one record per supplier across categories. Next review is the minimum-quantity trigger.
+
+Add product assigns the next unused number in the selected category on save. The SKU field is read-only. Catalogue Review uses the existing locked number when available. Keep active and dead SKU numbers reserved.
+
 Use the [SKU Code register](https://docs.google.com/spreadsheets/d/1Sy3fvPywsgzDAr2Og-ZrCSCeu3j3oV7qCYBDQ43WGA4/edit#gid=0) for the 275 approved product identifiers. Each product has one row with its name, numeric SKU and a separate model number column. Each category reserves 500 numbers. Keep assigned codes stable and use the next unused number in the category for new products. Get Vick’s approval before changing an assigned code or range.
 
 Use Hybrid Inverters and Grid Tied Inverter as the two inverter headings. Keep Gateway & Smart Meters together. Preserve the gaps left by the category mergers. The lock applies to product identification. Opening quantities still require an approved stocktake or receipt. The sheet and browser catalogue are currently separate.
+
+Inventory Items has two visible tabs: Inventory Items and Active Inventory. Catalogue Review remains available by direct link. Active Inventory shows one row per SKU once a purchase receipt is recorded, including credit and partial receipts. Show lifetime received, current on hand and available, including sold-out SKUs.
+
+Supplier Directory is the last board in Inventory Management. Keep supplier contacts, categories, terms and lead times here. Review open purchase orders in Purchasing & Receiving.
+
+Add supplier offers four categories: Panels, Inverters, Racking and Smart Meters. A supplier can cover multiple categories. Review the selection before confirming the save.
 
 **Build handover.** The four Inventory Management boards are active. Financial pages remain in shell review. Inventory Items opens each SKU's Backend for edits, stock policy and movement history. Use Catalogue Review to load the private review file. Never commit catalogue rows or warehouse evidence.
 
@@ -240,3 +269,5 @@ Current data is explicitly sample data in browser localStorage. Preserve/migrate
 ## Verification
 
 Test meaningful inventory invariants: FIFO, hold conversion, shortages, idempotent receipts/dispatch, serial duplicates, partial receipts, reorder maths, quick-issue allocation, stocktake changes and evidence validation. Check core flows in the browser, retain existing finance tests, and document material limitations. Do not add framework/dependency complexity without need.
+- Display CEC expiry dates with the full month name, such as 10 September 2027, at the same width as Record history fields.
+- Edit entry opens a searchable inventory picker. Select a product by name, SKU or model before opening its edit form.

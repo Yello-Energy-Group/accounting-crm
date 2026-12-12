@@ -83,6 +83,19 @@ export function stockPosition(w, sku, now = new Date().toISOString()) {
 export function legacyProjection(w) {
   return w.products.map(p=>{const s=stockPosition(w,p.id);return {id:p.id,name:p.name,category:p.category,location:p.location,onHand:s.onHand,reserved:r(s.allocated+s.holds+s.blocked),reorder:p.min,cost:s.onHand?s.value/s.onHand:p.cost};});
 }
+export function reorderReview(w, p, now) {
+  const position=stockPosition(w,p.id,now);
+  if(position.available>=p.min && !position.shortage)return null;
+  const counted=w.batches.some(b=>b.sku===p.id) || w.movements.some(m=>m.sku===p.id) ||
+    w.counts.some(c=>c.sku===p.id && c.status==='Approved');
+  const pending=w.purchases.filter(po=>['PO sent','Quote review'].includes(po.status) && po.lines.some(l=>l.sku===p.id));
+  let status='Review purchase';
+  if(!counted)status='Verify opening stock';
+  else if(p.obsolete)status='Review discontinued item';
+  else if(!position.suggested)status='Covered by incoming stock';
+  else if(pending.length)status='Review open purchase order';
+  return {position,pending,status};
+}
 function log(w,now,actor,action,detail) { w.audit.unshift({ id:next(w,'LOG'),at:now,actor,action,detail }); }
 function movement(w,now,actor,type,sku,quantity,ref,extra={}) { const m={id:next(w,'MOV'),at:now,actor,type,sku,quantity,reference:ref,...extra};w.movements.unshift(m);return m; }
 function evidence(input, mandatory=false) {
@@ -106,6 +119,8 @@ function consume(w, allocations, sku, quantity, now, actor, type, reference, ev)
   movement(w,now,actor,type,sku,-quantity,reference,{batches:taken,evidence:ev});return taken;
 }
 function find(w,collection,id){const item=w[collection].find(x=>x.id===id);if(!item)throw new Error('Record not found.');return item;}
+export const initialRegisterDate = '2026-12-12';
+
 export function warehouseCommand(current, input, now = new Date().toISOString()) {
   const w=structuredClone(current), actor=required(input.actor,'Responsible person');
   for(const h of w.holds)if(h.status==='Active'&&!activeHold(h,now)){h.status='Expired';h.allocations=[];log(w,now,'System','Rep hold expired',h.id);}
@@ -135,7 +150,19 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
       if(input.catalogueSource){if(w.products.some(p=>p.catalogueSource===input.catalogueSource))throw new Error('This source row already has a product.');result.catalogueSource=String(input.catalogueSource);}
       if(result.target<result.min)throw new Error('Target stock must be at least the minimum.');w.products.push(result);break;
     }
-    case 'catalogueReview': {const rows=parseCatalogueReview({format:'inventory-catalogue-review-v1',rows:input.rows,sourceUrl:input.sourceUrl});const merged=new Map((w.catalogueReview||[]).map(x=>[x.sourceRef,x]));rows.forEach(x=>merged.set(x.sourceRef,x));w.catalogueReview=[...merged.values()];result={id:'CATALOGUE',rows:rows.length};break;}
+    case 'editCatalogueEntry': {
+      const row=w.catalogueReview.find(r=>r.sourceRef===input.id);
+      if(!row)throw new Error('Choose an existing catalogue entry.');
+      row.displayName=required(input.displayName,'Product name');
+      for(const field of ['supplier','series','size'])row[field]=String(input[field]||'').trim();
+      row.updated=now;
+      result={id:row.sourceRef};break;
+    }
+    case 'catalogueReview': {const rows=parseCatalogueReview({format:'inventory-catalogue-review-v1',rows:input.rows,sourceUrl:input.sourceUrl});const merged=new Map((w.catalogueReview||[]).map(x=>[x.sourceRef,x]));for(const row of rows){
+        const existing=merged.get(row.sourceRef);
+        row.createdAt=existing ? existing.createdAt || initialRegisterDate : now;
+        merged.set(row.sourceRef,row);
+      }w.catalogueReview=[...merged.values()];result={id:'CATALOGUE',rows:rows.length};break;}
     case 'updateProduct': {
       const p=product(w,input.sku),barcode=String(input.barcode||'').trim(),brand=required(input.brand,'Brand'),model=required(input.model,'Model');
       if(barcode&&w.products.some(x=>x.id!==p.id&&x.barcode===barcode))throw new Error('Barcode already belongs to another SKU.');
@@ -146,7 +173,7 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
     case 'policy': {
       const p=product(w,input.sku);const min=qty(input.min,true),target=qty(input.target,true);if(target<min)throw new Error('Target must be at least the minimum.');Object.assign(p,{min,target,pack:qty(input.pack),leadDays:qty(input.leadDays,true),obsolete:!!input.obsolete});result=p;break;
     }
-    case 'supplier': {result={id:next(w,'SUP'),name:required(input.name,'Supplier name'),contact:String(input.contact||''),terms:String(input.terms||''),leadDays:qty(input.leadDays,true)};w.suppliers.push(result);break;}
+    case 'supplier': {result={id:next(w,'SUP'),name:required(input.name,'Supplier name'),categories:[...new Set(input.categories || [])],contact:String(input.contact||''),terms:String(input.terms||''),leadDays:qty(input.leadDays,true)};w.suppliers.push(result);break;}
     case 'order': {
       const reference=required(input.reference,'Sales order reference');if(w.orders.some(o=>o.reference.toLowerCase()===reference.toLowerCase()))throw new Error('That sales order reference already exists.');
       const lines=validateLines(w,input.lines).map(l=>({sku:l.sku,quantity:l.quantity,dispatched:0,allocations:[]}));
@@ -219,6 +246,7 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
     }
     case 'supplierCollection': {const po=find(w,'purchases',input.id);if(po.status!=='Awaiting receipt')throw new Error('Only expected supplier orders can be collected.');po.collection={at:now,actor,collector:required(input.collector,'Collector'),evidence:evidence(input,true)};po.status='In transit';result=po;break;}
     case 'receipt': {
+      if(input.funding !== undefined && !['Pending','Prepaid','Bought outright','Bought on credit'].includes(input.funding))throw new Error('Choose the original purchase terms.');
       const po=find(w,'purchases',input.id);if(!['Awaiting receipt','In transit','Part received'].includes(po.status))throw new Error('This purchase is not awaiting receipt.');
       const reference=required(input.reference,'Receipt / packing slip reference');if(w.receipts.some(x=>x.reference.toLowerCase()===reference.toLowerCase()))throw new Error('This receipt reference has already been processed.');
       const packingSlip=required(input.packingSlip||po.packingSlip,'Supplier packing slip');
@@ -241,7 +269,7 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
         if(damaged>0){const b={id:next(w,'BAT'),sku:l.sku,quantity:damaged,blocked:damaged,expiry:l.expiry||'',funding:input.funding||'Pending',received:now,cost:ordered.price,location:location+' / damaged hold',supplier:po.supplier,source:reference,serials:serials.slice(accepted)};w.batches.push(b);receiptBatches.push(b.id);}
         ordered.received=r(ordered.received+l.quantity);movement(w,now,actor,'Receipt',l.sku,l.quantity,reference,{batches:receiptBatches,blocked:damaged,evidence:ev});
       }
-      result={id:next(w,'REC'),purchase:po.id,reference,packingSlip,invoice:input.invoice||'',deliverySlip:input.deliverySlip||'',locationNote:input.locationNote||'',funding:input.funding||'Pending',at:now,actor,lines,evidence:ev};w.receipts.push(result);po.receipts.push(result.id);po.status=po.lines.every(l=>l.received===l.quantity)?'Received':'Part received';allocateOutstanding(w,now);break;
+      result={id:next(w,'REC'),purchase:po.id,reference,packingSlip,invoice:input.invoice||'',deliverySlip:input.deliverySlip||'',locationNote:input.locationNote||'',terms:String(input.terms||'').trim(),paymentMethod:input.paymentMethod||'Pending',funding:input.funding||'Pending',at:now,actor,lines,evidence:ev};w.receipts.push(result);po.receipts.push(result.id);po.status=po.lines.every(l=>l.received===l.quantity)?'Received':'Part received';allocateOutstanding(w,now);break;
     }
     case 'prepare': {
       const o=find(w,'orders',input.id);if(!['Confirmed','Part dispatched'].includes(o.status))throw new Error('This order is not available for preparation.');

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-AU">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidebar font comparison · YEG</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&amp;family=Inter:wght@400;600&amp;family=Source+Sans+3:wght@400;600&amp;display=swap">
+<style>
+  @font-face { font-family: 'DM Sans'; src: url('./fonts/dm-sans.ttf'); font-weight: 100 1000; }
+  * { box-sizing: border-box; }
+  body { background: #f3f7fa; color: #142d4e; margin: 0 auto; padding: 24px; max-width: 1280px; font: 16px 'DM Sans', sans-serif; }
+  h1 { margin: 0 0 18px; font-size: 24px; }
+  main { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,265px),1fr)); gap: 14px; }
+  article { background: white; border: 1px solid #d5dfe8; border-radius: 8px; overflow: hidden; }
+  h2 { font-size: 19px; padding: 14px; margin: 0; }
+  small { font-weight: 400; font-size: 14px; }
+  .menu { padding: 14px; background: #142d4e; color: #dbe8f2; }
+  .section { display: flex; align-items: center; gap: 6px; min-height: 40px; margin-bottom: 2px; font-weight: 600; }
+  .icon { width: 18px; text-align: center; color: #91c8d2; font: 16px Arial,sans-serif; }
+  .board { display: block; padding: 7px 9px; margin-left: 18px; white-space: nowrap; }
+  .active { background: #224b63; box-shadow: inset 3px 0 #31bcb8; border-radius: 5px; color: white; }
+  footer { padding: 14px; font-variant-numeric: tabular-nums; }
+</style>
+<h1>Sidebar font comparison</h1>
+<main></main>
+<p style="display:flex;align-items:center;gap:6px"><img src="./inventory-control.svg" width="24" height="24" alt=""> Inventory Control</p>
+<script>
+  for (const font of ['DM Sans','Inter','Source Sans 3','Barlow']) {
+    const card = document.createElement('article');
+    card.style.fontFamily = '"' + font + '", sans-serif';
+    card.innerHTML = `<h2>${font}${font === 'Barlow' ? ' <small>· current</small>' : ''}</h2>
+      <div class="menu">
+        <div class="section"><span class="icon">⊞</span>Business Overview</div>
+        <div class="section"><span class="icon">↗</span>Forecast Control</div>
+        <div class="section"><span class="icon">▤</span>Source Control</div>
+        <span class="board">Chart of Accounts</span><span class="board active">Running Cost</span>
+        <span class="board">Bank Statement Review</span><span class="board">Source Documents</span>
+      </div><footer>0123456789 &nbsp; $1,248.50</footer>`;
+    document.querySelector('main').append(card);
+  }
+</script>
+</html>
