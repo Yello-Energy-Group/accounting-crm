@@ -1,10 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seed } from '../dist/domain.js';
-import { warehouseFromLegacy, warehouseCommand as cmd, stockPosition as pos } from '../dist/inventory-domain.js';
+import { warehouseFromLegacy, warehouseCommand as cmd, stockPosition as pos, sourcingLines } from '../dist/inventory-domain.js';
 const now='2026-11-03T08:00:00Z',actor='Warehouse tester',sku='DEMO-TAL-001';
 const fresh=()=>warehouseFromLegacy(seed());
 const run=(w,input)=>cmd(w,{actor,...input},now);
+test('approved PO sourcing splits confirmed supply and tracks it through an atomic located receipt',()=>{
+  let warehouse=fresh();
+  function post(input){const state=run(warehouse,input);warehouse=state.warehouse;return state.result;}
+  const alternate=post({type:'supplier',name:'Test alternate',leadDays:0});
+  const original=post({type:'purchase',sourcing:true,sourceApproval:'WM approval 1',reference:'WM-1',client:'John Smith',supplier:'SUP-001',fulfilment:'Supplier pickup',lines:[{sku,quantity:10,price:20}]});
+  const availability={type:'purchaseAvailability',id:original.id,sku,method:'Email',contact:'Supplier desk'};
+  post({...availability,supplier:'SUP-001',quantity:4,status:'Partly available',reference:'CONF-A'});
+  post({...availability,supplier:alternate.id,quantity:6,status:'Available',reference:'CONF-B'});
+  const release={type:'releasePurchase',id:original.id,approver:'Buyer'};
+  assert.throws(()=>post({...release,supplier:'SUP-001',reference:'EXCESS',lines:[{sku,quantity:5}]}),/recorded availability/);
+  const first=post({...release,supplier:'SUP-001',reference:'WM-1-A',lines:[{sku,quantity:4}]});
+  assert.equal(first.client,'John Smith');
+  assert.equal(sourcingLines(warehouse,original)[0].remaining,6);
+  const second=post({...release,supplier:alternate.id,reference:'WM-1-B',lines:[{sku,quantity:6}]});
+  assert.equal(warehouse.purchases.find(x=>x.id===original.id).status,'Sourced');
+  post({type:'cancelPurchaseRelease',id:second.id,reason:'Supplier could no longer fill the release'});
+  assert.equal(warehouse.purchases.find(x=>x.id===original.id).status,'Sourcing');
+  assert.equal(sourcingLines(warehouse,original)[0].remaining,6);
+  assert.equal(pos(warehouse,sku,now).incoming,0);
+  const evidenceNote='Supplier reference on file';
+  post({type:'quote',salesOrder:true,id:first.id,reference:'SO-A',lines:[{sku,quantity:4,price:20}],freight:0,tax:0,notes:'Matches',evidenceNote});
+  post({type:'approveQuote',id:first.id,reason:'Matches',confirmationReference:'EMAIL-A'});
+  post({type:'supplierCollection',id:first.id,collector:'Test driver',reference:'COL-A',evidenceNote});
+  assert.equal(pos(warehouse,sku,now).onHand,300);
+  const receive={type:'receipt',id:first.id,reference:'GRN-A',invoice:'INV-A',packingSlip:'PACK-A',deliverySlip:'DEL-A',evidenceNote};
+  assert.throws(()=>post({...receive,lines:[{sku,quantity:3,locations:[{location:'Aisle 1',quantity:2}]}]}),/must match/);
+  assert.equal(pos(warehouse,sku,now).onHand,300);
+  const receipt=post({...receive,lines:[{sku,quantity:3,damaged:1,locations:[{location:'Aisle 1',quantity:2},{location:'Returns bay',quantity:1,damaged:1}]}]});
+  assert.equal(pos(warehouse,sku,now).onHand,303);
+  assert.equal(pos(warehouse,sku,now).blocked,1);
+  assert.equal(pos(warehouse,sku,now).incoming,1);
+  assert.deepEqual(warehouse.batches.filter(x=>receipt.lines[0].batches.includes(x.id)).map(x=>x.location),['Aisle 1','Returns bay / damaged hold']);
+  const activity=warehouse.purchases.find(x=>x.id===first.id).activity;
+  assert.deepEqual(activity.slice(-3).map(x=>x.reference),['INV-A','DEL-A','GRN-A']);
+  assert.throws(()=>post({...receive,location:'Aisle 1',lines:[{sku,quantity:1}]}),/already/);
+});
 test('supplier order review, advance and part payment preserve the physical receipt',()=>{
   const lines=[{sku,quantity:4,price:20}];
   let w=fresh();

@@ -88,7 +88,7 @@ export function reorderReview(w, p, now) {
   if(position.available>=p.min && !position.shortage)return null;
   const counted=w.batches.some(b=>b.sku===p.id) || w.movements.some(m=>m.sku===p.id) ||
     w.counts.some(c=>c.sku===p.id && c.status==='Approved');
-  const pending=w.purchases.filter(po=>['PO sent','Quote review'].includes(po.status) && po.lines.some(l=>l.sku===p.id));
+  const pending=w.purchases.filter(po=>['Sourcing','PO sent','Quote review'].includes(po.status) && po.lines.some(l=>l.sku===p.id));
   let status='Review purchase';
   if(!counted)status='Verify opening stock';
   else if(p.obsolete)status='Review discontinued item';
@@ -119,6 +119,57 @@ function consume(w, allocations, sku, quantity, now, actor, type, reference, ev)
   movement(w,now,actor,type,sku,-quantity,reference,{batches:taken,evidence:ev});return taken;
 }
 function find(w,collection,id){const item=w[collection].find(x=>x.id===id);if(!item)throw new Error('Record not found.');return item;}
+export function sourcingLines(w, po) {
+  const releases=w.purchases.filter(order=>order.sourcePurchase===po.id&&order.status!=='Cancelled');
+  return po.lines.map(line=>{
+    const released=r(releases.reduce((sum,order)=>sum+((order.orderedLines||order.lines).find(x=>x.sku===line.sku)?.quantity||0),0));
+    return {...line,released,remaining:r(line.quantity-released)};
+  });
+}
+export function purchaseFulfilment(po, children, today, receipts = []) {
+  const orders=po.availability?children.filter(order=>order.status!=='Cancelled'):[po];
+  const lines=po.lines.map(line=>{
+    const portions=orders.flatMap(order=>order.lines.filter(item=>item.sku===line.sku));
+    const released=po.availability?Math.min(line.quantity,r(portions.reduce((sum,item)=>sum+item.quantity,0))):line.quantity;
+    const received=Math.min(line.quantity,r(portions.reduce((sum,item)=>sum+item.received,0)));
+    const damaged=r(receipts.reduce((sum,receipt)=>sum+receipt.lines.filter(item=>item.sku===line.sku).reduce((total,item)=>total+(item.damaged||0),0),0));
+    return {...line,released,received,damaged,remaining:r(line.quantity-received)};
+  });
+  const completed=lines.filter(line=>!line.remaining).length;
+  const outstanding=orders.filter(order=>order.lines.some(line=>line.received<line.quantity));
+  const dates=outstanding.map(order=>order.expected).filter(Boolean).sort();
+  const expected=dates[0]||(!po.availability?po.expected:'')||'';
+  const late=!!expected&&expected.slice(0,10)<today&&completed<lines.length;
+  const states=new Set(outstanding.map(order=>order.status));
+  let status=po.status;
+  if(po.status!=='Cancelled') {
+    if(completed===lines.length)status='Received';
+    else if(lines.some(line=>line.received))status='Part received';
+    else if(lines.some(line=>line.released<line.quantity))status='Sourcing';
+    else if(states.has('PO sent'))status='Awaiting Sales Order';
+    else if(states.has('Quote review'))status='Sales Order review';
+    else if(states.has('In transit'))status='In transit';
+    else if(states.has('Confirmed to supplier')||states.has('Awaiting receipt'))status='Awaiting arrival';
+  }
+  return {lines,completed,expected,late,status};
+}
+function purchaseActivity(po, at, actor, action, reference, lines, note='') {
+  (po.activity ||= []).push({at,actor,action,reference,note,lines:lines.map(({sku,quantity})=>({sku,quantity}))});
+}
+function receiptLocations(w, line, fallback) {
+  if (!line.locations?.length) return [{location:required(line.location||fallback,'Warehouse location'),quantity:line.quantity,damaged:line.damaged}];
+  const locations=line.locations.map(entry=>{
+    const location=required(entry.location,'Warehouse location');
+    const quantity=stockQty(w,line.sku,entry.quantity);
+    const damaged=stockQty(w,line.sku,entry.damaged??0,true);
+    if(damaged>quantity)throw new Error('Damaged quantity exceeds the quantity at this location.');
+    return {location,quantity,damaged};
+  });
+  if(r(locations.reduce((sum,x)=>sum+x.quantity,0))!==line.quantity||r(locations.reduce((sum,x)=>sum+x.damaged,0))!==line.damaged){
+    throw new Error('Location quantities and damaged quantities must match the receiving count.');
+  }
+  return locations;
+}
 export const initialRegisterDate = '2026-12-12';
 
 export function warehouseCommand(current, input, now = new Date().toISOString()) {
@@ -196,10 +247,69 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
       const restricted = lines.filter(l => [l.expiry,l.listingExpiry].some(d => expiryWindow(d,2,now)));
       if (restricted.length && !String(input.approver || '').trim()) throw new Error('Management approval required before ordering expiring material: ' + restricted.map(l=>l.sku).join(', '));
       if(lines.some(l=>product(w,l.sku).obsolete)&&!String(input.approver||'').trim())throw new Error('Discontinued / obsolete purchases require a recorded approving person.');
-      result={id:next(w,'PO'),reference,supplier:input.supplier,job:input.job||'Bulk replenishment',expected:input.expected||'',approver:input.approver||'',status:'PO sent',lines,created:now,history:[],receipts:[]};w.purchases.push(result);break;
+      const approvalReference=input.sourceApproval ? required(input.sourceApproval,'Work Management approval reference') : '';
+      if(input.sourcing&&!approvalReference)throw new Error('Record the Work Management approval reference first.');
+      result={id:next(w,'PO'),reference,supplier:input.supplier,job:input.job||'Bulk replenishment',expected:input.expected||'',approver:input.approver||'',status:input.sourcing?'Sourcing':'PO sent',lines,created:now,history:[],receipts:[]};
+      if(input.sourcing)Object.assign(result,{client:String(input.client||'').trim(),sourceApproval:approvalReference,fulfilment:required(input.fulfilment,'Planned pickup or delivery'),availability:[]});
+      purchaseActivity(result,now,actor,input.sourcing?'Approved Work Management PO recorded':'Purchase order recorded',approvalReference||reference,lines);
+      w.purchases.push(result);break;
+    }
+    case 'purchaseAvailability': {
+      const po=find(w,'purchases',input.id);
+      if(po.status!=='Sourcing')throw new Error('Only open sourcing orders accept availability updates.');
+      const line=sourcingLines(w,po).find(x=>x.sku===input.sku);
+      if(!line||line.remaining<=0)throw new Error('Select an item that still needs sourcing.');
+      const supplier=find(w,'suppliers',input.supplier);
+      const quantity=stockQty(w,line.sku,input.quantity,true);
+      const status=required(input.status,'Availability status');
+      if(!['Available','Partly available','Backordered','Unavailable','Awaiting supplier'].includes(status))throw new Error('Choose an availability status.');
+      if(['Available','Partly available'].includes(status)!==(quantity>0))throw new Error('Confirmed availability requires a positive quantity. Other statuses use zero.');
+      const method=required(input.method,'Contact method');
+      const contact=required(input.contact,'Supplier contact or portal');
+      const reference=required(input.reference,'Availability evidence reference');
+      const contactedAt=input.contactedAt||now;
+      if(!Number.isFinite(Date.parse(contactedAt))||Date.parse(contactedAt)>Date.parse(now))throw new Error('Enter the actual supplier contact date and time.');
+      const entry={at:now,contactedAt,actor,sku:line.sku,supplier:supplier.id,quantity,status,method,contact,reference,expected:String(input.expected||'')};
+      po.availability.push(entry);
+      purchaseActivity(po,now,actor,'Supplier availability recorded',reference,[entry],`${supplier.name} · ${status} · ${method} · ${contact}`);
+      result=po;break;
+    }
+    case 'releasePurchase': {
+      const po=find(w,'purchases',input.id);
+      if(po.status!=='Sourcing')throw new Error('Select an open sourcing order.');
+      const supplier=find(w,'suppliers',input.supplier);
+      const reference=required(input.reference,'Supplier PO reference');
+      if(w.purchases.some(order=>order.reference.toLowerCase()===reference.toLowerCase()))throw new Error('Purchase order reference already exists.');
+      const approver=required(input.approver,'Approving person');
+      const pending=sourcingLines(w,po);
+      const lines=validateLines(w,input.lines).map(({sku,quantity})=>{
+        const line=pending.find(x=>x.sku===sku);
+        if(!line||quantity>line.remaining)throw new Error('Quantity exceeds the unsourced balance.');
+        const availability=po.availability.findLast(entry=>entry.sku===sku&&entry.supplier===supplier.id);
+        const alreadyReleased=w.purchases.filter(order=>order.sourcePurchase===po.id&&order.supplier===supplier.id&&order.status!=='Cancelled')
+          .reduce((sum,order)=>sum+((order.orderedLines||order.lines).find(x=>x.sku===sku)?.quantity||0),0);
+        if(!availability||quantity>r(availability.quantity-alreadyReleased))throw new Error('Quantity exceeds the supplier’s recorded availability.');
+        return {sku,quantity,price:line.price,received:0,expiry:line.expiry,listingExpiry:line.listingExpiry,availabilityReference:availability.reference};
+      });
+      result={id:next(w,'PO'),reference,supplier:supplier.id,job:po.job,client:po.client,expected:input.expected||po.expected,fulfilment:po.fulfilment,approver,sourcePurchase:po.id,status:'PO sent',lines,created:now,history:[],receipts:[]};
+      w.purchases.push(result);
+      purchaseActivity(po,now,actor,'Supplier purchase released',reference,lines,`${supplier.name} · approved by ${approver}`);
+      purchaseActivity(result,now,actor,'Supplier purchase released',po.reference,lines,`Approved by ${approver}`);
+      if(sourcingLines(w,po).every(x=>x.remaining===0))po.status='Sourced';
+      break;
+    }
+    case 'cancelPurchaseRelease': {
+      const order=find(w,'purchases',input.id);
+      if(!order.sourcePurchase||!['PO sent','Quote review'].includes(order.status)||order.payments?.length)throw new Error('Only an unconfirmed supplier purchase with no payments can return to sourcing.');
+      const source=find(w,'purchases',order.sourcePurchase);
+      const reason=required(input.reason,'Reason for returning to sourcing');
+      order.status='Cancelled';source.status='Sourcing';
+      purchaseActivity(order,now,actor,'Returned to sourcing',source.reference,order.lines,reason);
+      result=order;break;
     }
     case 'purchasePayment': {
       const po=find(w,'purchases',input.id), reference=required(input.reference,'Payment reference');
+      if(po.availability||po.status==='Cancelled')throw new Error('Record payment against an active supplier purchase.');
       const payments=po.payments ||= [];
       if(payments.some(p=>p.reference.toLowerCase()===reference.toLowerCase()))throw new Error('Payment reference already recorded.');
       const amount=qty(input.amount);
@@ -218,6 +328,7 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
         if(Math.round((used+amount)*100)>Math.round(advance.amount*100))throw new Error('Amount exceeds the remaining prepayment.');
       }
       payments.push({actor,at:now,reference,receipt:receipt?.id||'',amount,advance:advance?.reference||'',evidence:evidence(input,true)});
+      purchaseActivity(po,now,actor,'Payment recorded',reference,receipt?.lines||po.lines,`AUD ${amount.toFixed(2)}`);
       result=po;break;
     }
     case 'followUp': {
@@ -227,24 +338,45 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
       po.followUps.push({at:now,actor,sku:input.sku,kind:required(input.kind,'Issue type'),quantity:stockQty(w,input.sku,input.quantity),
         owner:required(input.owner,'Follow-up owner'),due:required(input.due,'Follow-up date'),status:required(input.status,'Status'),
         note:required(input.note,'Update or supplier reply'),evidence:evidence(input,false)});
+      const followUp=po.followUps.at(-1);
+      purchaseActivity(po,now,actor,followUp.kind,followUp.evidence.note,[followUp],followUp.note);
       result=po;break;
     }
     case 'quote': {
-      const po=find(w,'purchases',input.id);if(po.status!=='PO sent')throw new Error('Supplier quote can only be recorded against a sent PO.');
+      const po=find(w,'purchases',input.id);if(!['PO sent','Quote review'].includes(po.status))throw new Error('Supplier quote can only be recorded before confirming the order.');
       const lines=validateLines(w,input.lines).map(l=>({sku:l.sku,quantity:l.quantity,price:qty(l.price,true)}));
       if(lines.length!==po.lines.length||lines.some(l=>!po.lines.some(p=>p.sku===l.sku)))throw new Error('Record substitutions as a revised PO before approving the supplier quote.');
       po.quote={reference:required(input.reference,'Supplier quote reference'),lines,freight:qty(input.freight,true),tax:qty(input.tax,true),notes:required(input.notes,'Specification, units and delivery review notes'),evidence:evidence(input,true)};if(input.salesOrder){po.supplierOrder=po.quote.reference;po.quote.documentType='Supplier Sales Order';}
+      purchaseActivity(po,now,actor,`${po.quote.documentType||'Supplier quote'} recorded`,po.quote.reference,lines);
       po.status='Quote review';result=po;break;
     }
     case 'approveQuote': {
       const po=find(w,'purchases',input.id);if(po.status!=='Quote review')throw new Error('Record the supplier quote before confirming it.');
-      po.approval={actor,at:now,reason:required(input.reason,'Quote review / approval reason')};po.orderedLines=structuredClone(po.lines);po.lines=po.quote.lines.map(l=>({...l,received:0}));po.status=po.quote.documentType==='Supplier Sales Order'?'Awaiting receipt':'Confirmed to supplier';result=po;break;
+      if(po.sourcePurchase&&po.quote.lines.some(line=>line.quantity!==po.lines.find(x=>x.sku===line.sku).quantity))throw new Error('The Sales Order quantities must match this approved sourcing release. Record the corrected supplier Sales Order.');
+      po.approval={actor,at:now,reason:required(input.reason,'Quote review / approval reason'),confirmationReference:String(input.confirmationReference||'').trim()};
+      if(po.sourcePurchase)required(po.approval.confirmationReference,'Supplier confirmation email reference');
+      po.orderedLines=structuredClone(po.lines);po.lines=po.quote.lines.map(l=>({...po.lines.find(x=>x.sku===l.sku),...l,received:0}));po.status=po.quote.documentType==='Supplier Sales Order'?'Awaiting receipt':'Confirmed to supplier';
+      purchaseActivity(po,now,actor,'Yello confirmation recorded',po.approval.confirmationReference||po.quote.reference,po.lines,po.approval.reason);
+      result=po;break;
     }
     case 'supplierOrder': {
       const po=find(w,'purchases',input.id);if(po.status!=='Confirmed to supplier')throw new Error('Approve the supplier quote first.');
-      po.supplierOrder=required(input.reference,'Supplier sales order');po.packingSlip=required(input.packingSlip,'Supplier packing slip');po.shippingEvidence=evidence(input,true);po.expected=input.expected||po.expected;po.status='Awaiting receipt';result=po;break;
+      po.supplierOrder=required(input.reference,'Supplier sales order');po.packingSlip=required(input.packingSlip,'Supplier packing slip');po.shippingEvidence=evidence(input,true);po.expected=input.expected||po.expected;po.status='Awaiting receipt';
+      purchaseActivity(po,now,actor,'Supplier order and slip recorded',po.supplierOrder,po.lines,po.packingSlip);
+      result=po;break;
     }
-    case 'supplierCollection': {const po=find(w,'purchases',input.id);if(po.status!=='Awaiting receipt')throw new Error('Only expected supplier orders can be collected.');po.collection={at:now,actor,collector:required(input.collector,'Collector'),evidence:evidence(input,true)};po.status='In transit';result=po;break;}
+    case 'supplierCollection': {
+      const po=find(w,'purchases',input.id);
+      if(!['Awaiting receipt','Part received'].includes(po.status))throw new Error('Only expected supplier orders can be collected or dispatched.');
+      const mode=input.mode||'Supplier pickup';
+      const collector=required(input.collector,'Driver or collector');
+      const shipment={at:now,actor,mode,collector,organiser:String(input.organiser||'').trim(),carrier:String(input.carrier||'').trim(),expected:String(input.expected||''),reference:String(input.reference||'').trim(),evidence:evidence(input,true)};
+      po.collection=shipment;
+      (po.shipments ||= []).push(shipment);
+      po.expected=shipment.expected||po.expected;po.status='In transit';
+      purchaseActivity(po,now,actor,mode==='Supplier pickup'?'Collected from supplier':'Dispatched by supplier',shipment.reference||shipment.evidence.note,po.lines.filter(l=>l.quantity>l.received).map(l=>({...l,quantity:r(l.quantity-l.received)})),collector);
+      result=po;break;
+    }
     case 'receipt': {
       if(input.funding !== undefined && !['Pending','Prepaid','Bought outright','Bought on credit'].includes(input.funding))throw new Error('Choose the original purchase terms.');
       const po=find(w,'purchases',input.id);if(!['Awaiting receipt','In transit','Part received'].includes(po.status))throw new Error('This purchase is not awaiting receipt.');
@@ -252,6 +384,8 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
       const packingSlip=required(input.packingSlip||po.packingSlip,'Supplier packing slip');
       if(w.receipts.some(rec=>rec.purchase===po.id&&input.deliverySlip&&rec.deliverySlip?.trim().toLowerCase()===input.deliverySlip.trim().toLowerCase()))throw new Error('This supplier delivery slip was already received.');
       const ev=evidence(input,true),lines=validateLines(w,input.lines);const allSerials=new Set(w.receipts.flatMap(x=>x.lines.flatMap(l=>l.serials||[])));
+      const arrivedAt=input.arrivedAt||now;
+      if(!Number.isFinite(Date.parse(arrivedAt))||Date.parse(arrivedAt)>Date.parse(now))throw new Error('Enter an actual warehouse arrival date and time.');
       for(const l of lines){const ordered=po.lines.find(x=>x.sku===l.sku),p=product(w,l.sku);if(!ordered||l.quantity>r(ordered.quantity-ordered.received))throw new Error('Received quantity exceeds the outstanding order. Revise and approve purchasing first.');
         const damaged=stockQty(w,l.sku,l.damaged||0,true);if(damaged>l.quantity)throw new Error('Damaged quantity exceeds quantity received.');const serials=list(l.serials);
         if(serials.length&&(serials.length!==l.quantity||!Number.isInteger(l.quantity)))throw new Error('Provide one unique serial per received unit, or leave serials empty for quantity-only receipt.');
@@ -264,12 +398,28 @@ export function warehouseCommand(current, input, now = new Date().toISOString())
           if(replaced+l.quantity>-claim.quantity)throw new Error('Replacement exceeds the returned quantity.');
           claim.creditStatus=replaced+l.quantity===-claim.quantity?'Replacement received':'Part replaced';
         }
-        l.serials=serials;l.damaged=damaged;const location=required(l.location||input.location,'Receiving / bin location'),accepted=r(l.quantity-damaged),receiptBatches=[];
-        if(accepted>0){const b={id:next(w,'BAT'),sku:l.sku,quantity:accepted,blocked:0,expiry:l.expiry||'',funding:input.funding||'Pending',received:now,cost:ordered.price,location,supplier:po.supplier,source:reference,serials:serials.slice(0,accepted)};w.batches.push(b);receiptBatches.push(b.id);}
-        if(damaged>0){const b={id:next(w,'BAT'),sku:l.sku,quantity:damaged,blocked:damaged,expiry:l.expiry||'',funding:input.funding||'Pending',received:now,cost:ordered.price,location:location+' / damaged hold',supplier:po.supplier,source:reference,serials:serials.slice(accepted)};w.batches.push(b);receiptBatches.push(b.id);}
+        l.serials=serials;l.damaged=damaged;l.locations=receiptLocations(w,l,input.location);
+        const receiptBatches=[];
+        let acceptedOffset=0,damagedOffset=r(l.quantity-damaged);
+        for(const place of l.locations){
+          const accepted=r(place.quantity-place.damaged);
+          const base={sku:l.sku,expiry:l.expiry||'',funding:input.funding||'Pending',received:now,cost:ordered.price,supplier:po.supplier,source:reference};
+          for(const [quantity,blocked,location,offset] of [[accepted,0,place.location,acceptedOffset],[place.damaged,place.damaged,place.location+' / damaged hold',damagedOffset]]){
+            if(!quantity)continue;
+            const batch={...base,id:next(w,'BAT'),quantity,blocked,location,serials:serials.slice(offset,offset+quantity)};
+            w.batches.push(batch);receiptBatches.push(batch.id);
+          }
+          acceptedOffset+=accepted;damagedOffset+=place.damaged;
+        }
+        l.batches=receiptBatches;
         ordered.received=r(ordered.received+l.quantity);movement(w,now,actor,'Receipt',l.sku,l.quantity,reference,{batches:receiptBatches,blocked:damaged,evidence:ev});
       }
-      result={id:next(w,'REC'),purchase:po.id,reference,packingSlip,invoice:input.invoice||'',deliverySlip:input.deliverySlip||'',locationNote:input.locationNote||'',terms:String(input.terms||'').trim(),paymentMethod:input.paymentMethod||'Pending',funding:input.funding||'Pending',at:now,actor,lines,evidence:ev};w.receipts.push(result);po.receipts.push(result.id);po.status=po.lines.every(l=>l.received===l.quantity)?'Received':'Part received';allocateOutstanding(w,now);break;
+      result={id:next(w,'REC'),purchase:po.id,reference,packingSlip,invoice:input.invoice||'',deliverySlip:input.deliverySlip||'',locationNote:input.locationNote||'',terms:String(input.terms||'').trim(),paymentMethod:input.paymentMethod||'Pending',funding:input.funding||'Pending',at:now,arrivedAt,driver:String(input.driver||'').trim(),plate:String(input.plate||'').trim(),actor,lines,evidence:ev};w.receipts.push(result);po.receipts.push(result.id);po.status=po.lines.every(l=>l.received===l.quantity)?'Received':'Part received';
+      if(result.invoice)purchaseActivity(po,now,actor,'Supplier invoice linked',result.invoice,lines);
+      purchaseActivity(po,arrivedAt,actor,'Warehouse arrival recorded',result.deliverySlip||reference,lines,[result.driver,result.plate].filter(Boolean).join(' · '));
+      const locationNote=lines.flatMap(line=>line.locations.map(place=>`${line.sku} · ${place.quantity} at ${place.location}`)).join('; ');
+      purchaseActivity(po,now,actor,'Warehouse receipt accepted',reference,lines,locationNote);
+      allocateOutstanding(w,now);break;
     }
     case 'prepare': {
       const o=find(w,'orders',input.id);if(!['Confirmed','Part dispatched'].includes(o.status))throw new Error('This order is not available for preparation.');

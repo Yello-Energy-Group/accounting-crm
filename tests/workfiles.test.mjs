@@ -40,6 +40,7 @@ test('period margin uses expense coverage, not whole-job costs outside the selec
 test('legacy links and separate file routes keep targets and month end accessible',()=>{
  assert.equal(resolveRoute('#overview/profit').file,'gross');assert.equal(resolveRoute('#overview/money').file,'income');assert.equal(resolveRoute('#control').file,'reports');
  assert.equal(resolveRoute('#clients/abc').detail,'abc');assert.equal(resolveRoute('#targets').legacy,'targets');assert.equal(resolveRoute('#review').legacy,'review');assert.ok(FILES.supplieraccounts);
+ assert.equal(resolveRoute('#purchaseandreceive/PO-00123/receipts').detail,'PO-00123/receipts');
 });
 test('latest valid supplier price list excludes future and expired versions',()=>{
  const docs=[{id:'old',supplierId:'s',kind:'Price List',effective:'2026-09-01',expiry:'',at:now},{id:'current',supplierId:'s',kind:'Price List',effective:'2026-11-01',expiry:'2026-12-31',at:now},{id:'future',supplierId:'s',kind:'Price List',effective:'2027-01-01',expiry:'',at:now},{id:'expired',supplierId:'s',kind:'Price List',effective:'2026-11-02',expiry:'2026-11-04',at:now}];

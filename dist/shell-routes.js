@@ -67,12 +67,14 @@ export const GROUPS = [
  ['Review & Month End','check',['review']]
 ];
 export function resolveRoute(hash) {
-  const [raw,sub]=hash.replace(/^#/,'').split('/');
+  const [raw,sub,section]=hash.replace(/^#/,'').split('/');
   let file=raw||'business';
   if(raw==='salesperformance')file=sub==='installed'?'profitloss':'salesforecast';
   if(raw==='profitmargin')file='management';
   if(raw==='overview')file=({profit:'gross',money:'income',chasing:'payments',income:'dashboard',sources:'reports'})[sub]||'business';
   if(raw==='control')file=({activity:'activity',notifications:'notifications',redlines:'redlines'})[sub]||'reports';
   if(!FILES[file])file='business';
-  return {file,detail:['clients','targets','review','payments','accounts'].includes(file)?sub||'':'',legacy:FILES[file][4]};
+  const detail=file==='purchaseandreceive'&&sub?[sub,section].filter(Boolean).join('/'):
+    ['clients','targets','review','payments','accounts'].includes(file)?sub||'':'';
+  return {file,detail,legacy:FILES[file][4]};
 }

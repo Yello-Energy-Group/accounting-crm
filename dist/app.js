@@ -116,13 +116,15 @@ function render() {
     `<a href="#${route}" ${route === shellFile ? 'aria-current="page"' : ''}>${label}</a>`).join('') : '';
   const running = shellFile==='running';
   const hero = title => '<header class="register-hero"><h1>'+escape(title)+'</h1></header>';
+  const purchaseDetail=shellFile==='purchaseandreceive'&&shellDetail;
+  const purchaseTitle=purchaseDetail?inventoryUI.purchaseTitle(purchaseDetail):'';
   $('#content').innerHTML = board
-    ? hero(FILES[board.id][0]) + (board.views.length > 1 ? `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` : '') + inventoryUI.render(view[2])
+    ? hero(purchaseTitle||FILES[board.id][0]) + (board.views.length > 1&&!purchaseDetail ? `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` : '') + inventoryUI.render(view[2],purchaseDetail||'')
     : running ? hero('Running Cost')+renderFront('running')
     : shellFile==='accounts' ? hero('Chart of Accounts')+renderAccounts(shellDetail)
     : shellFile==='documentlibrary' ? hero('Document Library')+renderLibrary() : '';
   $('#breadcrumb-title').textContent = board ? (board.id==='inventoryfunding' ? FILES[board.id][0]+' / '+view[1] : 'Inventory Management / '+FILES[board.id][0]) : file[1] === file[0] ? file[0] : file[1] + ' / ' + file[0];
-  document.title = file[0] + ' · Accounting CRM';
+  document.title = (purchaseTitle||file[0]) + ' · Accounting CRM';
   $('.demo-badge').textContent = board || running || shellFile==='accounts' || shellFile==='documentlibrary' ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
 }
 // Retained working renderer; business data is not rendered during structure review.
