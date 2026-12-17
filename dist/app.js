@@ -80,7 +80,7 @@ const inventoryBoards = [
   {id:'inventoryitems', views:[['inventoryitems','Inventory Items','products'],['activeinventory','Active Inventory','activeinventory']]},
   {id:'cataloguereview', views:[['cataloguereview','Catalogue Review','cataloguereview']]},
   {id:'stockoverview', views:[['stockoverview','Stock Overview','stock'],['stocktakes','Stocktake','stocktakes']]},
-  {id:'purchaseandreceive', views:[['purchaseandreceive','Purchase Orders','purchasing'],['receiving','Receiving','receiving'],['buying','Buying Planner','buying']]},
+  {id:'purchaseandreceive', views:[['purchaseandreceive','Purchase Orders','purchasing'],['incoming','Incoming & In Transit','incoming'],['receiving','Receiving','receiving'],['buying','Buying Planner','buying']]},
   {id:'inventoryfunding', views:[['inventoryfunding','Stock and payments','inventoryfunding'],['valuation','Valuation','valuation']]},
   {id:'allocateanddispatch', views:[['allocateanddispatch','Jobs & Dispatch','dispatch'],['reservations','Rep Holds','reservations'],['quickissues','Quick Issues','quickissues'],['returns','Returns & Damage','returns'],['evidence','Movement History','evidence']]}
 ];

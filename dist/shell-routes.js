@@ -8,6 +8,7 @@ export const FILES = {
  reservations:['Stock Reservations','Inventory Control','Rep holds, confirmed sales and FIFO allocations.','check','inventory'],
  purchasing:['Purchasing','Inventory Control','Purchase orders, supplier quotes and confirmations.','file','inventory'],
  receiving:['Receiving','Inventory Control','Packing slips, delivery checks and accepted quantities.','box','inventory'],
+ incoming:['Incoming & In Transit','Inventory Management','Supplier shipments, pickup and warehouse arrival tracking.','box','inventory'],
  dispatch:['Picking & Dispatch','Inventory Control','Prepare orders, issue slips and record collection.','box','inventory'],
  quickissues:['Quick Material Issues','Inventory Control','Fast material pickups and later job allocation.','file','inventory'],
  returns:['Returns & Adjustments','Inventory Control','Returns, damage, losses and approved write-offs.','file','inventory'],
@@ -62,7 +63,7 @@ export const GROUPS = [
  ['Work Files','briefcase',['workfiles','clients','upcoming','payments','operating','income','expenses','equity','cash']],
  ['Forecast Control','trend',['management','salesforecast','profitloss','targets']],
  ['Source Control','file',['sources','accounts','running','bankreview','sourcedocs','documentlibrary']],
- ['Inventory Management','inventoryControl',['inventoryitems','stockoverview','purchaseandreceive','allocateanddispatch','supplierdirectory']],
+ ['Inventory Management','inventoryControl',['inventoryitems','purchaseandreceive','stockoverview','allocateanddispatch','supplierdirectory']],
  ['Inventory Control','inventoryControl',['inventory','supplieraccounts','pricelists','supplierdocs']],
  ['Review & Month End','check',['review']]
 ];

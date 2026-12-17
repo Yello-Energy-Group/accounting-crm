@@ -1,10 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seed } from '../dist/domain.js';
-import { warehouseFromLegacy, warehouseCommand as cmd, stockPosition as pos, sourcingLines } from '../dist/inventory-domain.js';
+import { warehouseFromLegacy, warehouseCommand as cmd, stockPosition as pos, sourcingLines, purchaseRegisterStage } from '../dist/inventory-domain.js';
 const now='2026-11-03T08:00:00Z',actor='Warehouse tester',sku='DEMO-TAL-001';
 const fresh=()=>warehouseFromLegacy(seed());
 const run=(w,input)=>cmd(w,{actor,...input},now);
+test('the purchase register advances only when its order stage has evidence',()=>{
+  const parent={availability:[],lines:[{sku,quantity:10}]};
+  const supplier={status:'PO sent',lines:[{sku,quantity:10,received:0}]};
+  const stage=(receipts=[])=>purchaseRegisterStage(parent,[supplier],[],receipts);
+  assert.equal(stage(),'New Order');
+  supplier.quote={reference:'SO'};
+  assert.equal(stage(),'Match Order');
+  supplier.approval={actor};
+  assert.equal(stage(),'Order Locked');
+  supplier.packingSlip='PACK';
+  assert.equal(stage(),'Packing Slip');
+  supplier.status='In transit';
+  assert.equal(stage(),'Order in Transit');
+  supplier.status='Part received';supplier.lines[0].received=7;
+  assert.equal(stage([{id:'R-1'}]),'Order in Transit');
+  supplier.status='Received';supplier.lines[0].received=10;
+  assert.equal(stage([{id:'R-1'},{id:'R-2'}]),'Order Received');
+  parent.inventoryMatchedAt=now;
+  assert.equal(stage([{id:'R-1'},{id:'R-2'}]),'Inventory Matched');
+});
 test('approved PO sourcing splits confirmed supply and tracks it through an atomic located receipt',()=>{
   let warehouse=fresh();
   function post(input){const state=run(warehouse,input);warehouse=state.warehouse;return state.result;}
@@ -27,9 +47,9 @@ test('approved PO sourcing splits confirmed supply and tracks it through an atom
   const evidenceNote='Supplier reference on file';
   post({type:'quote',salesOrder:true,id:first.id,reference:'SO-A',lines:[{sku,quantity:4,price:20}],freight:0,tax:0,notes:'Matches',evidenceNote});
   post({type:'approveQuote',id:first.id,reason:'Matches',confirmationReference:'EMAIL-A'});
-  post({type:'supplierCollection',id:first.id,collector:'Test driver',reference:'COL-A',evidenceNote});
+  const shipment=post({type:'supplierCollection',id:first.id,collector:'Test driver',reference:'COL-A',evidenceNote}).shipments[0];
   assert.equal(pos(warehouse,sku,now).onHand,300);
-  const receive={type:'receipt',id:first.id,reference:'GRN-A',invoice:'INV-A',packingSlip:'PACK-A',deliverySlip:'DEL-A',evidenceNote};
+  const receive={type:'receipt',id:first.id,shipment:shipment.id,reference:'GRN-A',invoice:'INV-A',packingSlip:'PACK-A',deliverySlip:'DEL-A',evidenceNote};
   assert.throws(()=>post({...receive,lines:[{sku,quantity:3,locations:[{location:'Aisle 1',quantity:2}]}]}),/must match/);
   assert.equal(pos(warehouse,sku,now).onHand,300);
   const receipt=post({...receive,lines:[{sku,quantity:3,damaged:1,locations:[{location:'Aisle 1',quantity:2},{location:'Returns bay',quantity:1,damaged:1}]}]});
@@ -40,6 +60,37 @@ test('approved PO sourcing splits confirmed supply and tracks it through an atom
   const activity=warehouse.purchases.find(x=>x.id===first.id).activity;
   assert.deepEqual(activity.slice(-3).map(x=>x.reference),['INV-A','DEL-A','GRN-A']);
   assert.throws(()=>post({...receive,location:'Aisle 1',lines:[{sku,quantity:1}]}),/already/);
+});
+test('approved purchases record sending, distinct shipments and partial escalation resolutions',()=>{
+  let warehouse=fresh();
+  function post(input){const state=run(warehouse,input);warehouse=state.warehouse;return state.result;}
+  const evidenceNote='Test delivery evidence';
+  const parent=post({type:'purchase',sourcing:true,workflow:true,reference:'WM-TRACK',job:'JOB-4',sourceApproval:'WM-APP-4',supplier:'SUP-001',fulfilment:'Supplier delivery',lines:[{sku,quantity:8,price:10}]});
+  post({type:'purchaseWarehouse',id:parent.id,sku,quantity:2});
+  assert.equal(pos(warehouse,sku,now).onHand,300);
+  assert.equal(sourcingLines(warehouse,parent)[0].remaining,6);
+  const po=post({type:'releasePurchase',id:parent.id,supplier:'SUP-001',reference:'SUP-TRACK',enquiry:true,approver:'Buyer',approvalReference:'WM-APP-4',lines:[{sku,quantity:6}]});
+  assert.equal(po.status,'PO ready');
+  assert.throws(()=>post({type:'purchaseDocument',id:po.id,kind:'Supplier Invoice',reference:'BILL-4',evidenceNote}),/has been sent/);
+  post({type:'purchaseSent',id:po.id,reference:'Sent email'});
+  post({type:'purchaseDocument',id:po.id,kind:'Supplier Invoice',reference:'BILL-4',evidenceNote});
+  post({type:'quote',id:po.id,salesOrder:true,reference:'SO-TRACK',lines:po.lines,freight:0,tax:0,notes:'Checked',evidenceNote});
+  post({type:'approveQuote',id:po.id,reason:'Checked',confirmationReference:'Reply'});
+  const ship={type:'supplierCollection',id:po.id,collector:'Driver',evidenceNote};
+  const first=post({...ship,reference:'TRK-A',lines:[{sku,quantity:4}]}).shipments[0];
+  const second=post({...ship,reference:'TRK-B',lines:[{sku,quantity:2}]}).shipments[1];
+  assert.throws(()=>post({...ship,reference:'TRK-C',lines:[{sku,quantity:1}]}),/unassigned quantity/);
+  post({type:'purchaseShipmentUpdate',id:po.id,shipment:first.id,status:'Arrived',owner:'Buyer',note:'At receiving dock'});
+  assert.equal(pos(warehouse,sku,now).onHand,300);
+  post({type:'receipt',id:po.id,shipment:first.id,reference:'TRACK-RECEIPT',packingSlip:'SLIP-A',location:'Aisle A',lines:[{sku,quantity:2}],evidenceNote});
+  const escalated=post({type:'purchaseEscalation',id:po.id,sku,kind:'Missing / short delivery',quantity:2,owner:'Buyer',due:'2026-11-04',note:'Two units short',evidenceNote}).escalations[0];
+  post({type:'purchaseEscalationUpdate',id:po.id,escalation:escalated.id,outcome:'Supplier credit',reference:'CREDIT-4',invoiceReference:'BILL-4',quantity:1,owner:'Buyer',due:'2026-11-04',note:'Credit received for one',evidenceNote});
+  const saved=warehouse.purchases.find(item=>item.id===po.id);
+  assert.equal(saved.escalations[0].remaining,1);
+  assert.equal(saved.shipments.find(item=>item.id===second.id).status,'In transit');
+  assert.equal(pos(warehouse,sku,now).onHand,302);
+  assert.equal(pos(warehouse,sku,now).incoming,3);
+  assert.equal(sourcingLines(warehouse,parent)[0].remaining,1);
 });
 test('supplier order review, advance and part payment preserve the physical receipt',()=>{
   const lines=[{sku,quantity:4,price:20}];
