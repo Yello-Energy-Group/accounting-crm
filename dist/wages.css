@@ -1,0 +1,37 @@
+.wage-board{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);color:#382e33}
+.wage-board .front-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin:0}
+.wage-panel{padding:18px;min-width:0}
+.wage-panel h2{font-size:19px;color:#741f3b;margin:0 0 14px}
+.wage-panel p{font-size:14px;color:#685760;margin:12px 0}
+.wage-panel .button{margin:10px 8px 0 0}
+.wage-scroll{overflow:auto;border-radius:8px;border:1px solid #eadfe3}
+.wage-scroll table{white-space:nowrap;width:100%;min-width:0;font-size:14px}
+.wage-scroll :is(td,th){padding:11px 12px;border:1px solid #eee6e9;text-align:center;font-variant-numeric:tabular-nums}
+.wage-scroll th{background:#f7eef1;color:#691b35;text-transform:none;letter-spacing:0;font-size:14px}
+.wage-scroll :is(td,th):first-child{position:sticky;left:0;text-align:left}
+.wage-scroll td:nth-child(9),.wage-scroll .chosen td:not(:first-child){background:#f9f1f4;font-weight:600;color:#741f3b}
+.wage-panel dl,.wage-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:16px}
+.wage-panel dt,.wage-panel label{font-size:14px;color:#685760;display:grid;gap:6px}
+.wage-panel dd{margin:5px 0;font-weight:600}
+.wage-panel :is(input,select,textarea){width:100%;padding:10px;border:1px solid #dacbd1;background:white;border-radius:6px;font:inherit}
+.wage-board [role=alert]{color:#98162b}
+.wage-board [role=alert]:empty{display:none}
+.wage-board .front-metrics { grid-auto-rows: 1fr; }
+.wage-scroll table:has(th:nth-child(11)) {
+  table-layout: fixed;
+  min-width: 1655px;
+}
+.wage-scroll table:has(th:nth-child(11)) th:first-child {
+  box-sizing: border-box;
+  width: 13%;
+}
+.wage-scroll table:has(th:nth-child(11)) :is(th,td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-inline: 8px;
+}
+.wage-scroll td:first-child { background: #fff; font-weight: 400; color: inherit; }
+.wage-scroll .record-link { background: transparent; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wage-scroll tfoot td,.wage-scroll tfoot td:first-child{background:#f7eef1;font-weight:600;color:#691b35}
+.wage-panel h3{color:#691b35;font-size:16px;margin:20px 0 12px}
+.wage-scroll table:has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(9){background:white;color:inherit;font-weight:400}

@@ -4,7 +4,7 @@ import {FILES, GROUPS} from './shell-routes.js';
 export function createStructureShell({icon,escape:esc,render}) {
   const sections=[['business','Business Overview','grid'],['workfiles','Work Files','briefcase'],['management','Forecast Control','trend'],['sources','Source Control','file'],['inventory','Inventory Control','box'],['review','Review & Month End','check']];
   const selection={};
-  const visibleSections = ['Business Overview', 'Forecast Control', 'Source Control', 'Inventory Management'];
+  const visibleSections = ['Business Overview', 'Forecast Control', 'Source Control', 'Inventory Management', 'Sales Matrix'];
   const sheet=(title,columns)=>`<section class="structure-sheet"><h2>${title}</h2><div class="table-wrap"><table><thead><tr>${columns.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody><tr><td colspan="${columns.length}" class="structure-empty">Structure only — no records displayed</td></tr></tbody></table></div></section>`;
   const rowList=(title,ids)=>`<section class="structure-files"><h2>${title}</h2>${ids.map(id=>`<a class="structure-file" href="#${id}"><span class="structure-icon">${icon(FILES[id][3])}</span><strong>${FILES[id][0]}</strong><span>${FILES[id][2]}</span><b aria-hidden="true">→</b></a>`).join('')}</section>`;
   const compare=()=>`<div class="structure-comparison" aria-label="Comparison layout"><span>Estimated</span><span>Actual</span><span>Difference</span></div>`;
@@ -18,9 +18,9 @@ export function createStructureShell({icon,escape:esc,render}) {
       }).join('');
       return `<details class="structure-nav-group" name="sidebar-sections" ${active ? 'open' : ''}><summary class="nav-item section-link ${active ? 'active' : ''}">${icon(symbol)}<span>${label}</span><span class="structure-chevron" aria-hidden="true">⌄</span></summary><div class="structure-nav-links">${links}</div></details>`;
     }).join('');
-    const funding = FILES.inventoryfunding;
+    const [funding,,,symbol] = FILES.inventoryfunding;
     const current = file === 'inventoryfunding';
-    return dropdowns + `<a href="#inventoryfunding" class="nav-item section-link ${current ? 'active' : ''}" ${current ? 'aria-current="page"' : ''}>${icon(funding[3])}<span>${funding[0]}</span></a>`;
+    return dropdowns + `<a href="#inventoryfunding" class="nav-item section-link ${current ? 'active' : ''}" ${current ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${funding}</span></a>`;
   }
   function body(file){
     if(file==='workfiles')return rowList('Client Work',['clients','upcoming','payments'])+rowList('Cost Work',['operating'])+rowList('Money Records',['income','expenses','equity','cash']);

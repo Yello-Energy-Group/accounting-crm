@@ -36,6 +36,10 @@ export const FILES = {
  upcoming:['Upcoming Clients','Work Files','Plan upcoming installations and update readiness.','calendar','overview'],
  payments:['Client Payments','Work Files','Search clients, track payment methods and follow up outstanding amounts.','wallet','overview'],
  running:['Running Cost','Source Control','Compare recurring cost commitments with recorded actuals.','briefcase','running'],
+ pricelist:['Pricelist','Sales Matrix','Review the direct costs that feed installation pricing.','file','running'],
+ gpcalculation:['GP Calculation','Sales Matrix','Review the gross profit calculation for sales pricing.','pie','overview'],
+ salestargets:['Sales Targets','Sales Matrix','Review monthly sales targets for reps.','target','targets'],
+ commissions:['Commissions','Sales Matrix','Review rep commission rules.','wallet','overview'],
  operating:['Operating Cost','Work Files','Compare actual and projected overheads, including prepaid coverage.','pie','overview'],
  income:['Income','Work Files','OFP, STC and Extras, linked to the client worksheet.','revenue','overview'],
  expenses:['Expense','Work Files','The source for direct costs, overheads and prepaid schedules.','file','overview'],
@@ -46,6 +50,7 @@ export const FILES = {
  final:['Final Margin','Forecast Control','Earned income less direct and operating costs, before income tax.','pie','overview'],
  targets:['Break-even & Sales Targets','Forecast Control','Set weekly and monthly sales goals from costs, margins and desired net profit.','target','targets'],
  inventoryfunding:['Prepaid & Credit Inventory','Prepaid & Credit Inventory','Stock by purchase terms and payments.','file','inventory'],
+ fundingsuppliers:['Supplier Accounts','Prepaid & Credit Inventory','Review supplier accounts used for purchasing and funding.','people','inventory'],
  supplierdirectory:['Supplier Directory','Inventory Management','Supplier categories, contacts, terms and lead times.','people','inventory'],
  activeinventory:['Active Inventory','Inventory Management','Items received against purchases and their current stock.','box','inventory'],
  inventoryitems:['Inventory Items','Inventory Management','Product register, product details and calculated quantity on hand.','box','inventory'],
@@ -64,6 +69,7 @@ export const GROUPS = [
  ['Forecast Control','trend',['management','salesforecast','profitloss','targets']],
  ['Source Control','file',['sources','accounts','running','bankreview','sourcedocs','documentlibrary']],
  ['Inventory Management','inventoryControl',['inventoryitems','purchaseandreceive','stockoverview','allocateanddispatch','supplierdirectory']],
+ ['Sales Matrix','trend',['pricelist','gpcalculation','salestargets','commissions']],
  ['Inventory Control','inventoryControl',['inventory','supplieraccounts','pricelists','supplierdocs']],
  ['Review & Month End','check',['review']]
 ];
@@ -74,8 +80,11 @@ export function resolveRoute(hash) {
   if(raw==='profitmargin')file='management';
   if(raw==='overview')file=({profit:'gross',money:'income',chasing:'payments',income:'dashboard',sources:'reports'})[sub]||'business';
   if(raw==='control')file=({activity:'activity',notifications:'notifications',redlines:'redlines'})[sub]||'reports';
+  if(raw==='salesmatrix')file='pricelist';
+  if(raw==='pricelist'&&sub==='sales-targets')file='salestargets';
+  if(raw==='pricelist'&&sub==='commissions')file='commissions';
   if(!FILES[file])file='business';
-  const detail=file==='purchaseandreceive'&&sub?[sub,section].filter(Boolean).join('/'):
+  const detail=file==='running'&&['wages','editing'].includes(sub)?sub:file==='purchaseandreceive'&&sub?[sub,section].filter(Boolean).join('/'):
     ['clients','targets','review','payments','accounts'].includes(file)?sub||'':'';
   return {file,detail,legacy:FILES[file][4]};
 }

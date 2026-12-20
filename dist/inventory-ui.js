@@ -306,6 +306,23 @@ export function createInventoryWorkspace({getState,commit,render:rerender,toast,
     return panel('Material payments','Amounts are linked to receipt costs. An advance stays separate until applied to a receipt.',table(['PO','Supplier','Reference','Original terms','Received cost','Paid / prepaid','Outstanding'],rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')))+
       panel('Supplier invoice credits','',table(['Purchase','Supplier','Invoice','Credit reference','Affected quantity'],credits.join('')));
   }
+  function fundingSupplierAccounts(){
+    const accounts = [
+      ['OSW - Yello','OSW'],
+      ['OSW - Assets','OSW'],
+      ['Solar Juice','Solar Juice'],
+      ['Go Solar','Go Solar'],
+      ['Electricals'],
+      ['Hardware'],
+    ];
+    const rows = accounts.map(([account,supplierName]) => {
+      const supplierRecord = supplierName && w().suppliers.find(s => s.name.trim().toLowerCase() === supplierName.toLowerCase());
+      return `<tr><td>${esc(account)}</td><td>${esc(supplierRecord?.name || 'Supplier to confirm')}</td><td>Pending accounting link</td></tr>`;
+    }).join('');
+    return panel('Supplier Accounts','Names are set up here. Statements, balances and payment terms can be added once the accounting references are confirmed.',
+      table(['Account name','Supplier directory record','Accounting status'],rows),
+      '<a class="button secondary" href="#supplierdirectory">Supplier Directory</a>');
+  }
   function batchReport(){
     const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
     const rows=w().batches.filter(b=>b.quantity>0).sort((a,b)=>(a.funding||'Pending').localeCompare(b.funding||'Pending')).map(b=>{
@@ -332,6 +349,7 @@ export function createInventoryWorkspace({getState,commit,render:rerender,toast,
   function catalogue(){return '<label class="button secondary">Import register data<input type="file" accept=".json" data-front-import></label><p class="help-text">Loads the prepared CRM JSON file containing SKU codes, CEC details and Running Cost references into this browser.</p>'+'<label class="search-field"><input id="inv-catalogue-search" aria-label="Search catalogue review" placeholder="Search source, brand, model or category" value="'+esc(catalogueSearch)+'"></label>'+panel('Catalogue review','Review source details, stock unit, supplier and ex-GST cost before creating a SKU. Imports never create stock quantities.',table(['Source','Group / size','Brand / description','Series / model','Supplier label','Source price · tax / unit unverified','Review'],(w().catalogueReview||[]).filter(x=>(x.sourceRef+' '+x.category+' '+x.brand+' '+x.model+' '+x.supplier).toLowerCase().includes(catalogueSearch.toLowerCase())).map(x=>`<tr><td>${esc(x.sourceRef)}</td><td>${esc(x.category)} · ${esc(x.size)}</td><td>${esc(x.brand)}</td><td>${esc(x.series)} · ${esc(x.model||'Model missing')}</td><td>${esc(x.supplier||'Supplier missing')}</td><td>${x.price===null?'Price missing':preciseMoney(x.price)}</td><td>${w().products.some(p=>p.catalogueSource===x.sourceRef)?'Product created':btn('review-product','Review / create SKU',x.sourceRef)}</td></tr>`).join('')),btn('import-catalogue','Load catalogue review file','',true))+`<p class="help-text">Source file stays unchanged. A description in the brand column must be corrected during review. Do not guess missing model numbers or units. Listed prices are not automatically used as inventory valuation costs.</p>`;}
   function render(board,detail=''){
     if(board==='incoming')return '<div class="inventory-workspace">'+incomingShipments()+'</div>';
+    if(board==='fundingsuppliers')return '<div class="inventory-workspace">'+fundingSupplierAccounts()+'</div>';
     if(board)tab=boardTabs[board]||'stock';
     if(tab==='purchases'&&detail)return '<div class="inventory-workspace">'+purchaseDetail(detail)+'</div>';
     if(board)return '<div class="inventory-workspace" id="inv-panel">'+({stock:overview,activeInventory,products,orders,holds,purchases:()=>purchases(),receiving:()=>purchases(true),issues,control:adjustments,counts,planner,funding:()=>batchReport()+fundingBalances(),valuation,history,catalogue,suppliers}[tab])()+'</div>';
