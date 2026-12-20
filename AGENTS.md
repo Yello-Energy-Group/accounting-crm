@@ -10,7 +10,7 @@ Business performance, planning and product inventory control. Gimbla or Xero is 
 
 Use the `main` branch of `Yello-Energy-Group/accounting-crm`. From an existing checkout, run `git pull --ff-only origin main`, then `node scripts/serve.mjs`. Open `http://127.0.0.1:4173/#accounts`. The Account guide is at `#accounts/guide`, Running Cost at `#running`, Active Inventory at `#activeinventory` and Supplier Directory at `#supplierdirectory`.
 
-The code and handover are shared on GitHub. Finance and inventory records stay in the recording browser. For a fresh browser, use Running Cost → Import register data with the private finance register file to load both COA and Running Cost. Use Catalogue Review for the private inventory imports. Obtain those files separately from Vick. Importing a fresh finance snapshot replaces local edits, so review changes before importing.
+The code and handover are shared on GitHub. Finance and inventory records stay in the recording browser. For a fresh browser, use Catalogue Review → Import register data with the private finance register file to load both COA and Running Cost. Use Catalogue Review for the private inventory imports as well. Obtain those files separately from Vick. Importing a fresh finance snapshot replaces local edits, so review changes before importing.
 
 Source Control → Document Library is the team's index for SKU ranges, adding a product and the CEC panel, inverter and battery lists. Keep the reference files in CRM Library Data on Drive. The Excel lists are dated snapshots. Check the regulator for newer editions.
 
@@ -19,6 +19,7 @@ Source Control → Document Library is the team's index for SKU ranges, adding a
 - Edit entry, Add supplier and Add product require Review details followed by Confirm save. Back to edit keeps the draft, and Cancel discards it. Apply this rule to catalogue review and active product edits as well.
 
 - Inventory Items groups Edit entry, Add supplier and Add product above the register. Catalogue Review holds the manual JSON import. Prepaid & Credit Inventory has its own sidebar link below Inventory Management, outside every dropdown. It reads receipt batches and evidenced payments. Record original funding, agreed terms and payment method at receipt. Advances awaiting delivery are separate from on-hand stock.
+- Prepaid & Credit Inventory contains Supplier Accounts for OSW - Yello, OSW - Assets, Solar Juice, Go Solar, Electricals and Hardware. The two OSW accounts refer to the same supplier directory record. Electricals and Hardware await supplier assignment. Accounting references, statements, balances and terms remain pending.
 
 - Give the four Record history columns equal widths. Existing register rows with no creation date use 12 December 2026. New catalogue rows use their first import date and keep it on repeat imports. Approval is recorded separately.
 
@@ -41,7 +42,8 @@ Source Control → Document Library is the team's index for SKU ranges, adding a
 
 - Inventory Items shows one row per locked SKU. Select the product name to review a catalogue item or open an active item's record. Keep every supplier source row in Catalogue Review. A locked SKU identifies the product. Opening quantities still require an approved stocktake or a recorded receipt.
 - Running Cost lists the source budget items. Select an expense name for its read-only details. Weekly and monthly figures are separate budget views. Actual spending, comparable-week alerts and approval history remain pending.
-- Both registers use the Fields Build layout and keep imported records in the current browser. Load the private catalogue through Catalogue Review and the private register file through Running Cost. Keep both files outside GitHub. Refreshes from Google Sheets are manual.
+- Sales Matrix is a sidebar group with separate boards for Pricelist, GP Calculation, Sales Targets and Commissions. The Direct Cost - install register sits in Pricelist and reads employee, contractor and electrician entries from Running Cost using the existing Direct Cost classification. Rep target measures and amounts, commission eligibility and payout timing remain pending.
+- Both registers use the Fields Build layout and keep imported records in the current browser. Load the private catalogue and finance register file through Catalogue Review. Keep both files outside GitHub. Refreshes from Google Sheets are manual.
 
 ### Shared CRM design rules — locked 12 December 2026
 

@@ -1,3 +1,4 @@
+import {runningView} from './wages.js';
 import { seed, VERSION, money, preciseMoney, round, monthlyCost, calculateSalesTarget, metrics, forecast, availableCash, validateAllocation, closePeriod, redLines, csv } from './domain.js';
 import { createInventoryWorkspace } from './inventory-ui.js';
 import { legacyProjection } from './inventory-domain.js';
@@ -81,7 +82,7 @@ const inventoryBoards = [
   {id:'cataloguereview', views:[['cataloguereview','Catalogue Review','cataloguereview']]},
   {id:'stockoverview', views:[['stockoverview','Stock Overview','stock'],['stocktakes','Stocktake','stocktakes']]},
   {id:'purchaseandreceive', views:[['purchaseandreceive','Purchase Orders','purchasing'],['incoming','Incoming & In Transit','incoming'],['receiving','Receiving','receiving'],['buying','Buying Planner','buying']]},
-  {id:'inventoryfunding', views:[['inventoryfunding','Stock and payments','inventoryfunding'],['valuation','Valuation','valuation']]},
+  {id:'inventoryfunding', views:[['inventoryfunding','Stock and payments','inventoryfunding'],['fundingsuppliers','Supplier Accounts','fundingsuppliers'],['valuation','Valuation','valuation']]},
   {id:'allocateanddispatch', views:[['allocateanddispatch','Jobs & Dispatch','dispatch'],['reservations','Rep Holds','reservations'],['quickissues','Quick Issues','quickissues'],['returns','Returns & Damage','returns'],['evidence','Movement History','evidence']]}
 ];
 function navigate() {
@@ -107,6 +108,18 @@ function renderLibrary() {
     <a class="structure-file" href="https://cer.gov.au/schemes/renewable-energy-target/small-scale-renewable-energy-scheme/small-scale-technology-certificates/create-small-scale-technology-certificates" target="_blank" rel="noopener">Regulator download page</a>
   </section>`;
 }
+function renderSalesMatrixBoard(file) {
+  switch (file) {
+    case 'gpcalculation':
+      return panel('Gross profit formula','', '<div class="panel-body"><p><strong>Gross profit</strong> = customer out-of-pocket price + STC and PRC rebates − direct costs, including the pricing commission allowance.</p><p><strong>GP %</strong> = gross profit ÷ customer out-of-pocket price × 100.</p></div>');
+    case 'salestargets':
+      return panel('Rep monthly targets','', '<p class="panel-body">The target measure and amount for each rep are pending confirmation.</p>');
+    case 'commissions':
+      return panel('Rep commission policy','', '<div class="panel-body"><p>Commission is based on the actual sold out-of-pocket price multiplied by the rep’s applicable rate. STC and PRC rebates are excluded.</p><p>The target rate replaces the base rate once the agreed target is met. Target eligibility and payout timing are pending confirmation.</p></div>');
+    default:
+      return renderFront('install-costs');
+  }
+}
 function render() {
   const file=FILES[shellFile];
   const board = inventoryBoards.find(group => group.views.some(([route]) => route === shellFile));
@@ -115,17 +128,19 @@ function render() {
   const tabs = board ? board.views.map(([route, label]) =>
     `<a href="#${route}" ${route === shellFile ? 'aria-current="page"' : ''}>${label}</a>`).join('') : '';
   const running = shellFile==='running';
+  const salesMatrix = file[1]==='Sales Matrix';
   const hero = title => '<header class="register-hero"><h1>'+escape(title)+'</h1></header>';
   const purchaseDetail=shellFile==='purchaseandreceive'&&shellDetail;
   const purchaseTitle=purchaseDetail?inventoryUI.purchaseTitle(purchaseDetail):'';
   $('#content').innerHTML = board
     ? hero(purchaseTitle||FILES[board.id][0]) + (board.views.length > 1&&!purchaseDetail ? `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` : '') + inventoryUI.render(view[2],purchaseDetail||'')
-    : running ? hero('Running Cost')+renderFront('running')
+    : running ? hero('Running Cost')+runningView(shellDetail,renderFront,escape)
+    : salesMatrix ? hero(file[0])+renderSalesMatrixBoard(shellFile)
     : shellFile==='accounts' ? hero('Chart of Accounts')+renderAccounts(shellDetail)
     : shellFile==='documentlibrary' ? hero('Document Library')+renderLibrary() : '';
   $('#breadcrumb-title').textContent = board ? (board.id==='inventoryfunding' ? FILES[board.id][0]+' / '+view[1] : 'Inventory Management / '+FILES[board.id][0]) : file[1] === file[0] ? file[0] : file[1] + ' / ' + file[0];
   document.title = (purchaseTitle||file[0]) + ' · Accounting CRM';
-  $('.demo-badge').textContent = board || running || shellFile==='accounts' || shellFile==='documentlibrary' ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
+  $('.demo-badge').textContent = board || running || salesMatrix || shellFile==='accounts' || shellFile==='documentlibrary' ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
 }
 // Retained working renderer; business data is not rendered during structure review.
 function renderWorkspace() {

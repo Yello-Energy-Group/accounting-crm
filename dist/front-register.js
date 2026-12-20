@@ -192,6 +192,7 @@ function inventoryCell(field, values) {
   return '<td><span class="item-field' + model + '">' + label + '</span></td>';
 }
 const costCols=['Status','Annual cost','Monthly cost','Weekly cost','Account head','Account category','Cost basis','Pay frequency','Cut cost','Approved date','Creation log','Last update'];
+const installCostHeads = new Set(['wages','employee','employees','contractor','contractors','electrician','electricians']);
 function costRows(){
   return (finance?.costs||source.costs).map(c=>({name:c.name,group:c.head,stamp:c.approvedDate,id:c.ref,action:'cost',search:[c.name,c.head,c.category,c.frequency,c.status].join(' '),
     values:[c.status,money(c.annual),money(c.monthly),money(c.weekly),c.head,c.category,c.basis,c.frequency,c.cut,date(c.approvedDate),date(c.created),date(c.updated)],cost:c}));
@@ -273,8 +274,11 @@ function inventoryCategoryOrder() {
 }
 
 export function renderFront(board,warehouse){
-  const inventory=board==='inventoryitems',rows=inventory?inventoryRows(warehouse):costRows(),f=filtersFor(board),shown=filterRows(rows,f);
-  const title=inventory?'Inventory Items':'Running Cost',cols=inventory?inventoryFields:costCols;
+  const inventory=board==='inventoryitems',installCosts=board==='install-costs';
+  const rows=inventory?inventoryRows(warehouse):costRows().filter(row=>!installCosts||
+    (row.cost.category?.trim().toLowerCase()==='direct cost'&&installCostHeads.has(row.group?.trim().toLowerCase())));
+  const f=filtersFor(board),shown=filterRows(rows,f);
+  const title=inventory?'Inventory Items':installCosts?'Direct Cost - install':'Running Cost',cols=inventory?inventoryFields:costCols;
   const year=Number(dayKey.format(new Date()).slice(0,4));
   const years=new Set([year,...rows.filter(r=>r.stamp&&Number.isFinite(Date.parse(r.stamp))).map(r=>Number(dayKey.format(new Date(r.stamp)).slice(0,4)))]);
   for(let y=year+1;y<=2030;y++)years.add(y);
@@ -289,7 +293,9 @@ export function renderFront(board,warehouse){
     '<form data-front-filter="'+board+'"><label>Search<input name="query" type="search" value="'+text(f.query)+'" placeholder="'+(inventory?'Product, model or SKU':'Expense or account head')+'"></label>'+
     select('group',inventory?'Category':'Account head',options,f.group)+select('month','Month',months.map((m,i)=>[i+1,m]),f.month)+select('quarter','Quarter',[1,2,3,4].map(i=>[i,'Q'+i]),f.quarter)+select('year','Year',orderedYears.map(y=>[y,y]),f.year)+
     '<button class="button primary">Submit</button><button class="button secondary" type="button" data-front-clear="'+board+'">Clear</button><small>Period uses '+(inventory?'last update':'approval date')+'. All includes undated records.</small></form>'+
-    '<div class="panel"><div class="panel-header"><h2>'+title+' register</h2><div class="inv-actions">'+(inventory?'<button class="button secondary" data-inv="select-edit-entry">Edit entry</button><button class="button secondary" data-inv="new-supplier">Add supplier</button><button class="button primary" data-inv="new-product">Add product</button>':'<label class="button secondary">Import register data<input type="file" accept=".json" data-front-import></label>')+'</div></div>'+(inventory?'<inventory-scroll-bar tabindex="0" role="region" aria-label="Scroll inventory columns horizontally"><span></span></inventory-scroll-bar>':'')+'<div class="table-wrap"><table><thead>'+(inventory?'<tr class="inventory-groups">'+inventoryGroups.map(([group,fields])=>'<th scope="colgroup" colspan="'+fields.length+'">'+text(group)+'</th>').join('')+'</tr>':'')+'<tr>'+[inventory?'Product name':'Expense name',...cols].map(c=>'<th scope="col"'+cellClass(c)+'>'+text(c)+'</th>').join('')+'</tr></thead><tbody>'+(cells||'<tr><td colspan="'+(cols.length+1)+'">'+(rows.length?'No matching records.':'No records loaded.')+'</td></tr>')+'</tbody></table></div></div></section>';
+    '<div class="panel"><div class="panel-header"><h2>'+title+' register</h2>'+
+    (inventory?'<div class="inv-actions"><button class="button secondary" data-inv="select-edit-entry">Edit entry</button><button class="button secondary" data-inv="new-supplier">Add supplier</button><button class="button primary" data-inv="new-product">Add product</button></div>':'')+
+    '</div>'+(inventory?'<inventory-scroll-bar tabindex="0" role="region" aria-label="Scroll inventory columns horizontally"><span></span></inventory-scroll-bar>':'')+'<div class="table-wrap"><table><thead>'+(inventory?'<tr class="inventory-groups">'+inventoryGroups.map(([group,fields])=>'<th scope="colgroup" colspan="'+fields.length+'">'+text(group)+'</th>').join('')+'</tr>':'')+'<tr>'+[inventory?'Product name':'Expense name',...cols].map(c=>'<th scope="col"'+cellClass(c)+'>'+text(c)+'</th>').join('')+'</tr></thead><tbody>'+(cells||'<tr><td colspan="'+(cols.length+1)+'">'+(rows.length?'No matching records.':'No records loaded.')+'</td></tr>')+'</tbody></table></div></div></section>';
 }
 
 function editCost(cost,modal){
