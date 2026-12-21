@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {warehouseSummary} from '../dist/warehouse.js';
+import {mergeContractorChart} from '../dist/contractor-accounts.js';
+import {expenseAccounts} from '../dist/cost-domain.js';
+test('warehouse migration preserves existing amounts, links entries once and detects collisions',()=>{
+ const saved=[['Head','No'],['WAREHOUSE EXPENSE','415-459','','','','','Group']];
+ const row=['Example','415','Expense · Operating','','','WAREHOUSE EXPENSE','Entry'];
+ const chart={accounts:[...saved,row]};
+ const accounts=mergeContractorChart(saved,chart);
+ assert.deepEqual(accounts,chart.accounts);
+ assert.equal(mergeContractorChart(accounts,chart),accounts);
+ assert.throws(()=>mergeContractorChart([...saved,['Unrelated','415']],chart));
+ assert.equal(expenseAccounts(accounts)[0].head,'Warehouse');
+ const costs=[{ref:'a',head:'Warehouse',name:'Example',weekly:3,monthly:13,annual:156},{ref:'b',head:'Other',annual:100}];
+ const data={accounts,costs,costChanges:[{action:'Deactivate',effective:'2027-01-01',ref:'a'}]};
+ const before=warehouseSummary(data,'2026-12-31');
+ assert.equal(before.rows[0].code,'415');
+ assert.deepEqual(before.totals,[3,13,156]);
+ assert.deepEqual(warehouseSummary(data,'2027-01-01').totals,[0,0,0]);
+ assert.equal(costs[0].code,undefined);
+});

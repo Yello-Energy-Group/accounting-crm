@@ -134,7 +134,7 @@ function render() {
   const purchaseTitle=purchaseDetail?inventoryUI.purchaseTitle(purchaseDetail):'';
   $('#content').innerHTML = board
     ? hero(purchaseTitle||FILES[board.id][0]) + (board.views.length > 1&&!purchaseDetail ? `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` : '') + inventoryUI.render(view[2],purchaseDetail||'')
-    : running ? hero('Running Cost')+runningView(shellDetail,renderFront,escape)
+    : running ? hero('Running Cost')+runningView(shellDetail,renderFront,escape,renderAccounts)
     : salesMatrix ? hero(file[0])+renderSalesMatrixBoard(shellFile)
     : shellFile==='accounts' ? hero('Chart of Accounts')+renderAccounts(shellDetail)
     : shellFile==='documentlibrary' ? hero('Document Library')+renderLibrary() : '';

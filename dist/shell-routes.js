@@ -84,7 +84,10 @@ export function resolveRoute(hash) {
   if(raw==='pricelist'&&sub==='sales-targets')file='salestargets';
   if(raw==='pricelist'&&sub==='commissions')file='commissions';
   if(!FILES[file])file='business';
-  const detail=file==='running'&&['wages','editing'].includes(sub)?sub:file==='purchaseandreceive'&&sub?[sub,section].filter(Boolean).join('/'):
+  if(['running','accounts'].includes(file)&&sub==='contractors'&&['direct','yello','indirect'].includes(section))
+    return {file:'accounts',detail:'contractors/'+section,legacy:FILES.accounts[4]};
+  const detail=file==='running'&&sub==='notes'?'notes/'+(section||'wages'):
+    file==='running'&&['wages','contractors','warehouse','bank-fees','editing'].includes(sub)?sub:file==='purchaseandreceive'&&sub?[sub,section].filter(Boolean).join('/'):
     ['clients','targets','review','payments','accounts'].includes(file)?sub||'':'';
   return {file,detail,legacy:FILES[file][4]};
 }

@@ -1,4 +1,11 @@
+import {updateExpenses} from './run-table.js';
+import {accountNav,registerList} from './account-register.js';
+import {warehouseView} from './warehouse.js';
+import {gstRegister} from './gst-register.js';
+import {financeKey,budgetAt,localDay,storedBudget,loadBudget,validDay} from './cost-domain.js';
+import {chartContractors} from './contractors.js';
 import {expiryWindow,initialRegisterDate,stockPosition} from './inventory-domain.js';
+import {mergeContractorChart,withContractorAccounts} from './contractor-accounts.js';
 import {preciseMoney} from './domain.js';
 
 const storageKey='accounting-crm-register-sources-v1';
@@ -18,7 +25,7 @@ function validSource(data){
 let source={codes:{},costs:[]};
 try{const saved=JSON.parse(localStorage.getItem(storageKey));if(validSource(saved))source=saved;}catch{}
 export function lockedItem(ref){return source.codes[ref];}
-const financeKey='accounting-crm-finance-registers-v1';
+
 let finance;
 try { finance=JSON.parse(localStorage.getItem(financeKey)); } catch {}
 function accountGuide(columns,rows){
@@ -32,7 +39,7 @@ function accountGuide(columns,rows){
     ${lookup?'<div class="table-wrap"><table><thead><tr><th>Head</th><th>No. or range</th><th>Classification</th><th>What goes here</th></tr></thead><tbody>'+lookup+'</tbody></table></div>':'<p class="panel-body">Load the finance register to see the approved head numbers.</p>'}</section>
     <section class="panel account-guide"><div class="panel-header"><h2>What each classification means</h2></div><dl>
     <dt>Revenue · 100–199</dt><dd>Income earned from sales and other business activities. A customer refund reduces the income from the original sale.</dd>
-    <dt>Expense · 200–699</dt><dd>Costs incurred to earn income or run the business. An electrician working on a customer job is a direct cost. Warehouse rent is an operating cost.</dd>
+    <dt>Expense · 200–699</dt><dd>Costs incurred to earn income or run the business. An electrician working on a customer job is a direct cost. Warehouse and Bank Fees follow the Run Table classification.</dd>
     <dt>Liability · 700–899</dt><dd>Money the business owes. Borrowing increases the loan balance. Repaying principal reduces it. Use the lender statement to identify interest and fees separately.</dd>
     <dt>Liability / Expense</dt><dd>The Taxation head (870–894) contains entries with different treatments. Paying a recorded tax liability reduces the amount owed. ASIC Fees (874) are an operating expense.</dd>
     <dt>Equity · 900–999</dt><dd>The owners’ interest in the business after liabilities are deducted from assets. Owner contributions increase equity and drawings reduce it.</dd>
@@ -46,21 +53,48 @@ function accountGuide(columns,rows){
     </dl></section>`;
 }
 export function renderAccounts(detail=''){
-  const [columns=[],...rows]=finance?.accounts||[];
+  if(typeof location==='undefined'||location.origin!=='http://127.0.0.1:4173')return accountTable(detail,finance?.accounts);
+  const mount=document.createElement('div');
+  mount.textContent='Loading chart of accounts…';
+  queueMicrotask(async()=>{
+    document.getElementById('account-mount')?.replaceWith(mount);
+    try{
+      const res=await fetch('/local-accounts',{method:'POST',headers:{'X-Register':'accounts'},cache:'no-store'});
+      if(res.status===404){mount.innerHTML=accountTable(detail,finance?.accounts);return;}
+      if(!res.ok)throw Error('Local account register is unavailable.');
+      const chart=await res.json();
+      if(!mount.isConnected)return;
+      const saved=JSON.parse(localStorage.getItem(financeKey)||'null');
+      const accounts=mergeContractorChart(saved?.accounts,chart);
+      if(saved?.accounts&&(accounts!==saved.accounts||saved.runTable?.version!==chart.runTable?.version)){
+        localStorage.setItem(financeKey+'-before-contractor-folders',JSON.stringify(saved));
+        const updated=updateExpenses(withContractorAccounts(saved,accounts),chart);
+        localStorage.setItem(financeKey,JSON.stringify(updated));
+        finance=updated;
+      }
+      mount.innerHTML=accountTable(detail,accounts);
+    }catch(error){
+      mount.innerHTML='<p role="alert">'+text(error.message)+'</p>'+accountTable(detail,finance?.accounts);
+    }
+  });
+  return '<div id="account-mount"></div>';
+}
+function accountTable(detail,accounts){
+  const [columns=[],...rows]=accounts||[];
+  const contractorsTab=detail==='contractors'||detail.startsWith('contractors/');
   const classification=columns.indexOf('Classification');
   const types=[...new Set(rows.map(row=>row[classification]).filter(Boolean))];
   const selected=types.find(type=>encodeURIComponent(type)===detail)||'';
-  const tabs=['',...types].map(type=>{
-    const href=type?'#accounts/'+encodeURIComponent(type):'#accounts';
-    return '<a href="'+text(href)+'"'+(detail!=='guide'&&type===selected?' aria-current="page"':'')+'>'+text(type||'All')+'</a>';
-  }).join('');
-  const navigation='<nav class="stock-board-tabs" aria-label="Account classifications">'+tabs+'<a href="#accounts/guide"'+(detail==='guide'?' aria-current="page"':'')+'>Account guide</a></nav>';
+  const navigation=accountNav(detail);
+  if(detail==='bank-fees')return '<section class="front-register">'+navigation+warehouseView(text,'Bank Fees')+'</section>';
+  if(detail==='warehouse')return '<section class="front-register">'+navigation+warehouseView(text)+'</section>';
+  if(detail==='gst'||detail==='gst-edit'){
+    const editing=detail==='gst-edit'&&location.hash==='#running/editing/gst';
+    return '<section class="front-register">'+(editing?'':navigation)+gstRegister(rows,text,editing)+'</section>';
+  }
+  if(contractorsTab)return '<section class="front-register">'+navigation+chartContractors(detail,rows,text)+'</section>';
   if(detail==='guide')return '<section class="front-register">'+navigation+accountGuide(columns,rows)+'</section>';
-  const visible=selected?rows.filter(row=>row[classification]===selected||
-    (selected==='Revenue'&&row[columns.indexOf('Head')]==='Total Cash'&&!row[classification])):rows;
-  const align=c=>['Category description','Bank transaction examples'].includes(c)?' class="register-right"':'';
-  return '<section class="front-register">'+navigation+'<div class="panel"><div class="panel-header"><h2>Account register</h2></div>'+
-    (rows.length ? '<div class="table-wrap"><table><thead><tr>'+columns.map(c=>'<th'+align(c)+'>'+text(c)+'</th>').join('')+'</tr></thead><tbody>'+visible.map(r=>'<tr>'+columns.map((c,i)=>'<td'+align(c)+'>'+text(r[i]??'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>' : '<p>No accounts loaded.</p>')+'</div></section>';
+  return '<section class="front-register">'+navigation+registerList(rows,selected,text)+'</section>';
 }
 // First and last assigned numbers in the original locked register.
 const skuRanges = new Map([
@@ -88,6 +122,9 @@ export function assignedSku(warehouse, category, sourceRef) {
   throw new Error('This SKU range is full. Review the category range before adding a product.');
 }
 const applied=new Map();
+if(typeof location!=='undefined'&&location.hash==='#running'&&new URLSearchParams(location.search).get('view')==='direct-commissions'){
+  applied.set('running',{costCategory:'Direct Cost',group:'Commissions'});
+}
 function filtersFor(board) {
   return applied.get(board)||{};
 }
@@ -191,17 +228,22 @@ function inventoryCell(field, values) {
   const model = field === 'Product model' ? ' item-model' : '';
   return '<td><span class="item-field' + model + '">' + label + '</span></td>';
 }
-const costCols=['Status','Annual cost','Monthly cost','Weekly cost','Account head','Account category','Cost basis','Pay frequency','Cut cost','Approved date','Creation log','Last update'];
+const costCols=['Status','Account no.','Effective','Annual cost','Monthly cost','Weekly cost','Account head','Account category','Cost basis','Pay frequency','Cut cost','Approved date','Creation log','Last update'];
 const installCostHeads = new Set(['wages','employee','employees','contractor','contractors','electrician','electricians']);
+let warehouseLoaded=false;
+let budgetDay='';
 function costRows(){
-  return (finance?.costs||source.costs).map(c=>({name:c.name,group:c.head,stamp:c.approvedDate,id:c.ref,action:'cost',search:[c.name,c.head,c.category,c.frequency,c.status].join(' '),
-    values:[c.status,money(c.annual),money(c.monthly),money(c.weekly),c.head,c.category,c.basis,c.frequency,c.cut,date(c.approvedDate),date(c.created),date(c.updated)],cost:c}));
+  const data=storedBudget()||source;
+  return budgetAt(data,budgetDay||localDay()).map(c=>({name:c.business?c.name+' · '+c.business:c.name,group:c.head,stamp:c.approvedDate,id:c.ref,action:'cost',search:[c.name,c.business,c.code,c.head,c.category,c.frequency,c.status].join(' '),
+    values:[c.status,c.code||"Unlinked",date(c.effective),money(c.annual),money(c.monthly),money(c.weekly),c.head,c.category,c.basis,c.frequency,c.cut,date(c.approvedDate),date(c.created),date(c.updated)],cost:c}));
 }
 function filterRows(rows,filter){
   return rows.filter(row=>{
     const key=row.stamp&&Number.isFinite(Date.parse(row.stamp))?dayKey.format(new Date(row.stamp)):'';
     const month=Number(key.slice(5,7));
     return (!filter.query||row.search.toLowerCase().includes(filter.query.trim().toLowerCase()))&&
+      (!filter.costCategory||(row.cost?.category||'Unclassified')===filter.costCategory)&&
+      (!filter.link||filter.link===(row.cost?.code?'linked':'unlinked'))&&
       (!filter.group||row.group===filter.group)&&(!filter.year||key.slice(0,4)===filter.year)&&
       (!filter.month||month===Number(filter.month))&&(!filter.quarter||Math.ceil(month/3)===Number(filter.quarter));
   });
@@ -275,6 +317,15 @@ function inventoryCategoryOrder() {
 
 export function renderFront(board,warehouse){
   const inventory=board==='inventoryitems',installCosts=board==='install-costs';
+  const savedCosts=inventory?null:storedBudget();
+  if(!inventory&&!warehouseLoaded&&(!savedCosts?.runTable||!savedCosts.accounts?.some(r=>r[5]==='WAREHOUSE EXPENSE')||!savedCosts.accounts?.some(r=>r[0]==='Direct Electrician Extra Cost'))&&typeof location!=='undefined'&&location.origin==='http://127.0.0.1:4173'){
+    queueMicrotask(async()=>{
+      const slot=document.getElementById('budget-mount');
+      if(!slot)return;
+      try{await loadBudget();warehouseLoaded=true;slot.innerHTML=renderFront(board,warehouse)}catch(e){slot.textContent=e.message}
+    });
+    return '<div id="budget-mount">Loading running costs…</div>';
+  }
   const rows=inventory?inventoryRows(warehouse):costRows().filter(row=>!installCosts||
     (row.cost.category?.trim().toLowerCase()==='direct cost'&&installCostHeads.has(row.group?.trim().toLowerCase())));
   const f=filtersFor(board),shown=filterRows(rows,f);
@@ -283,63 +334,22 @@ export function renderFront(board,warehouse){
   const years=new Set([year,...rows.filter(r=>r.stamp&&Number.isFinite(Date.parse(r.stamp))).map(r=>Number(dayKey.format(new Date(r.stamp)).slice(0,4)))]);
   for(let y=year+1;y<=2030;y++)years.add(y);
   const orderedYears=[year,...[...years].filter(y=>y<year).sort((a,b)=>b-a),...[...years].filter(y=>y>year).sort((a,b)=>a-b)];
-  const totals=inventory?[]:[['Cost items',shown.length],...['monthly','weekly'].map(k=>{const known=shown.filter(r=>Number.isFinite(r.cost[k]));return [k==='monthly'?'Monthly budget · known amounts':'Weekly budget · known amounts',known.length?money(known.reduce((s,r)=>s+r.cost[k],0)):'Pending'];})];
+  const totals=inventory?[]:[['Cost items',shown.length],...['annual','monthly','weekly'].map(k=>{const known=shown.filter(r=>Number.isFinite(r.cost[k]));return [k==='annual'?'Annual budget · known amounts':k==='monthly'?'Monthly budget · known amounts':'Weekly budget · known amounts',known.length?money(known.reduce((s,r)=>s+r.cost[k],0)):'Pending'];})];
   const options=[...new Set(rows.map(r=>r.group).filter(Boolean))].sort(inventory ? inventoryCategoryOrder() : undefined).map(x=>[x,inventory?categoryLabel(x):x]);
   const cells=shown.map(r=>{
     const action=inventory?'data-inv="'+r.action+'"':'data-front-cost';
-    return '<tr><td><button class="record-link" '+action+' data-id="'+text(r.id)+'">'+text(r.name)+'</button>'+(inventory?'':' <button class="button secondary" type="button" data-edit-cost="'+text(r.id)+'" aria-label="Edit '+text(r.name)+'">Edit</button>')+'</td>'+(inventory?inventoryFields.map(field=>inventoryCell(field,r.values)).join(''):r.values.map(v=>'<td>'+text(v==null||v===''?'—':v)+'</td>').join(''))+'</tr>';
+    return '<tr><td><button class="record-link" '+action+' data-id="'+text(r.id)+'">'+text(r.name)+'</button>'+'</td>'+(inventory?inventoryFields.map(field=>inventoryCell(field,r.values)).join(''):r.values.map(v=>'<td>'+text(v==null||v===''?'—':v)+'</td>').join(''))+'</tr>';
   }).join('');
   return '<section class="front-register">'+(inventory?warehouseAlerts(warehouse):'')+(inventory?categoryDashboard(rows,f,options):'<div class="front-metrics">'+totals.map(([label,value])=>'<div><span>'+text(label)+'</span><strong>'+text(value)+'</strong></div>').join('')+'</div>')+
-    '<form data-front-filter="'+board+'"><label>Search<input name="query" type="search" value="'+text(f.query)+'" placeholder="'+(inventory?'Product, model or SKU':'Expense or account head')+'"></label>'+
+    (inventory?'':'<div class="budget-date"><label>Budget as at <input type="date" data-budget-day value="'+(budgetDay||localDay())+'"></label><button class="button secondary" type="button" data-budget-today>Today</button><a href="#running/editing">Edit expenses or view history →</a><span>'+shown.filter(r=>!r.cost.code).length+' unlinked · '+shown.filter(r=>!Number.isFinite(r.cost.annual)).length+' without annual amounts</span></div><p>Budget rates at the selected date. Imported amounts apply until changed. Period filters below use approval dates.</p>')+
+    '<form data-front-filter="'+board+'"><label>Search<input name="query" type="search" value="'+text(f.query)+'" placeholder="'+(inventory?'Product, model or SKU':'Expense, account number or head')+'"></label>'+
+    (inventory?'':select('costCategory','Cost category',[...new Set(rows.map(r=>r.cost.category||'Unclassified'))].map(v=>[v,v]),f.costCategory)+
+      select('link','Chart link',[['linked','Linked'],['unlinked','Unlinked']],f.link))+
     select('group',inventory?'Category':'Account head',options,f.group)+select('month','Month',months.map((m,i)=>[i+1,m]),f.month)+select('quarter','Quarter',[1,2,3,4].map(i=>[i,'Q'+i]),f.quarter)+select('year','Year',orderedYears.map(y=>[y,y]),f.year)+
     '<button class="button primary">Submit</button><button class="button secondary" type="button" data-front-clear="'+board+'">Clear</button><small>Period uses '+(inventory?'last update':'approval date')+'. All includes undated records.</small></form>'+
     '<div class="panel"><div class="panel-header"><h2>'+title+' register</h2>'+
     (inventory?'<div class="inv-actions"><button class="button secondary" data-inv="select-edit-entry">Edit entry</button><button class="button secondary" data-inv="new-supplier">Add supplier</button><button class="button primary" data-inv="new-product">Add product</button></div>':'')+
     '</div>'+(inventory?'<inventory-scroll-bar tabindex="0" role="region" aria-label="Scroll inventory columns horizontally"><span></span></inventory-scroll-bar>':'')+'<div class="table-wrap"><table><thead>'+(inventory?'<tr class="inventory-groups">'+inventoryGroups.map(([group,fields])=>'<th scope="colgroup" colspan="'+fields.length+'">'+text(group)+'</th>').join('')+'</tr>':'')+'<tr>'+[inventory?'Product name':'Expense name',...cols].map(c=>'<th scope="col"'+cellClass(c)+'>'+text(c)+'</th>').join('')+'</tr></thead><tbody>'+(cells||'<tr><td colspan="'+(cols.length+1)+'">'+(rows.length?'No matching records.':'No records loaded.')+'</td></tr>')+'</tbody></table></div></div></section>';
-}
-
-function editCost(cost,modal){
-  const fields={name:'Expense name',head:'Account head',category:'Account category',basis:'Cost basis',frequency:'Pay frequency',status:'Status',cut:'Cut cost',annual:'Annual budget (AUD)'};
-  const choices=new Set(['head','category','basis','frequency','status','cut']);
-  const costs=finance?.costs||source.costs;
-  const controls=Object.entries(fields).map(([key,label])=>{
-    const options=[...new Set(costs.map(c=>c[key]).filter(Boolean))];
-    const control=choices.has(key)
-      ? '<select name="'+key+'"><option value=""></option>'+options.map(v=>'<option '+(cost[key]===v?'selected':'')+'>'+text(v)+'</option>').join('')+'</select>'
-      : '<input name="'+key+'" '+(key==='annual'?'type="number" step="any"':'required')+' value="'+text(cost[key])+'">';
-    return '<label class="field"><span>'+text(label)+'</span>'+control+'</label>';
-  }).join('');
-  modal('Edit '+cost.name,controls,data=>{
-    const draft={...cost};
-    const changes=[];
-    function update(key,value,label){
-      if((cost[key]??'')===(value??''))return;
-      draft[key]=value;
-      changes.push([label,cost[key],value]);
-    }
-    for(const [key,label] of Object.entries(fields)){
-      const value=data.get(key).trim();
-      if(key==='name'&&!value)throw Error('Enter an expense name.');
-      update(key,key==='annual'&&value!==''?Number(value):value||null,label);
-    }
-    if(draft.annual!==cost.annual){
-      const equivalent=periods=>draft.annual==null?null:Number((draft.annual/periods).toFixed(2));
-      update('monthly',equivalent(12),'Monthly budget (AUD)');
-      update('weekly',equivalent(52),'Weekly budget (AUD)');
-    }
-    if(!changes.length)throw Error('Change a field before reviewing.');
-    const review='<table><thead><tr><th>Field</th><th>Current</th><th>Proposed</th></tr></thead><tbody>'+changes.map(([label,before,after])=>'<tr><td>'+text(label)+'</td><td>'+text(before??'—')+'</td><td>'+text(after??'—')+'</td></tr>').join('')+'</tbody></table>';
-    modal('Review changes to '+cost.name,review,()=>{
-      const key=finance?financeKey:storageKey;
-      const latest=JSON.parse(localStorage.getItem(key));
-      const index=latest?.costs?.findIndex(c=>c.ref===cost.ref)??-1;
-      if(index<0||JSON.stringify(latest.costs[index])!==JSON.stringify(cost))throw Error('This entry changed. Refresh and review the latest version.');
-      latest.costs[index]={...draft,updated:new Date().toISOString()};
-      localStorage.setItem(key,JSON.stringify(latest));
-      if(finance)finance=latest;else source=latest;
-    },'Confirm save');
-    return false;
-  },'Review changes');
 }
 
 export function bindFront(render,toast,modal){
@@ -357,16 +367,19 @@ export function bindFront(render,toast,modal){
     }
     const clear=e.target.closest('[data-front-clear]');
     if(clear){applied.delete(clear.dataset.frontClear);render();}
-    const edit=e.target.closest('[data-edit-cost]');
-    if(edit){const row=costRows().find(r=>r.id===edit.dataset.editCost);if(row)editCost(row.cost,modal);return;}
+    if(e.target.closest('[data-budget-today]')){budgetDay='';render();return;}
     const button=e.target.closest('[data-front-cost]');
     if(button){const row=costRows().find(r=>r.id===button.dataset.id);if(row)modal(row.name,'<dl class="front-detail">'+costCols.map((c,i)=>'<div><dt>'+text(c)+'</dt><dd>'+text(row.values[i]??'—')+'</dd></div>').join('')+'</dl>',()=>{},'Close');}
   });
   document.addEventListener('change',async e=>{
+    if(e.target.matches('[data-budget-day]')){
+      budgetDay=validDay(e.target.value)?e.target.value:'';render();return;
+    }
     if(!e.target.matches('[data-front-import]'))return;
     try{const file=e.target.files[0];if(!file)return;if(file.size>4194304)throw Error('Choose a register file under 4 MB.');
       const data=JSON.parse(await file.text());
       if(data.format==='accounting-finance-v1'){
+        if(storedBudget()?.costChanges?.length)throw Error('Finance import would overwrite saved budget history. Reconcile the files first.');
         if(!validSource({format:'accounting-registers-v1',costs:data.costs,codes:{}})||!Array.isArray(data.accounts)||!data.accounts.length||!data.accounts.every(Array.isArray))throw Error('Invalid finance register file.');
         localStorage.setItem(financeKey,JSON.stringify(data));finance=data;render();toast('Finance registers loaded.');return;
       }
