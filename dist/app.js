@@ -1,3 +1,5 @@
+import {accountNav} from './account-register.js';
+import {runningNavigation} from './running-notes.js';
 import {runningView} from './wages.js';
 import { seed, VERSION, money, preciseMoney, round, monthlyCost, calculateSalesTarget, metrics, forecast, availableCash, validateAllocation, closePeriod, redLines, csv } from './domain.js';
 import { createInventoryWorkspace } from './inventory-ui.js';
@@ -87,11 +89,25 @@ const inventoryBoards = [
 ];
 function navigate() {
   const route=resolveRoute(location.hash);
-  const firstBoard = {products:'inventoryitems',stock:'stockoverview',purchasing:'purchaseandreceive',dispatch:'allocateanddispatch',business:'dashboard', management:'salesforecast', sources:'accounts', inventory:'inventoryitems'};
+  const firstBoard = {products:'inventoryitems',stock:'stockoverview',purchasing:'purchaseandreceive',dispatch:'allocateanddispatch',business:'dashboard', management:'salesforecast', inventory:'inventoryitems'};
   shellFile=firstBoard[route.file] || route.file;shellDetail=route.detail;page=FILES[shellFile][4];
   $('#sidebar').classList.remove('open'); $('#menu-toggle').setAttribute('aria-expanded', 'false');
   syncNavigation(); window.scrollTo({ top: 0 });
   render();
+}
+function sourceSections(){
+  const cards=[
+    ['accounts','file','Account numbers, classifications and GST'],
+    ['running','briefcase','Budget, wages and contractor rates'],
+    ['bankreview','activity','Statement coverage and matching','Preview'],
+    ['cashregister','wallet','Cash in, cash out and balance checks','Planned'],
+    ['sourcedocs','check','Supporting files and review status','Preview'],
+    ['documentlibrary','box','Team guides and product references']
+  ];
+  return '<nav class="source-cards" aria-label="Source Control sections">'+cards.map(([id,symbol,info,status])=>
+    '<a href="#'+id+'"><span>'+icon(symbol)+(status?'<small>'+status+'</small>':'')+'</span><strong>'+FILES[id][0]+'</strong><span>'+info+'</span></a>').join('')+'</nav>'+
+    '<section class="section-group"><h2>Running Cost</h2>'+runningNavigation('',true)+'</section>'+
+    '<section class="section-group"><h2>Chart of Accounts</h2>'+accountNav('',true)+'</section>';
 }
 function renderLibrary() {
   return `<section class="structure-files"><h2>Team reference</h2>
@@ -129,18 +145,22 @@ function render() {
     `<a href="#${route}" ${route === shellFile ? 'aria-current="page"' : ''}>${label}</a>`).join('') : '';
   const running = shellFile==='running';
   const salesMatrix = file[1]==='Sales Matrix';
-  const hero = title => '<header class="register-hero"><h1>'+escape(title)+'</h1></header>';
+  const hero = title => '<header class="register-hero"><h1>'+escape(title)+'</h1>'+
+    (file[1]==='Source Control'&&shellFile!=='sources'?'<a class="all-sections" href="#sources">'+icon('grid')+'All sections</a>':'')+'</header>';
   const purchaseDetail=shellFile==='purchaseandreceive'&&shellDetail;
   const purchaseTitle=purchaseDetail?inventoryUI.purchaseTitle(purchaseDetail):'';
   $('#content').innerHTML = board
     ? hero(purchaseTitle||FILES[board.id][0]) + (board.views.length > 1&&!purchaseDetail ? `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` : '') + inventoryUI.render(view[2],purchaseDetail||'')
-    : running ? hero('Running Cost')+runningView(shellDetail,renderFront,escape)
+    : shellFile==='sources' ? hero('Source Control')+sourceSections()
+    : shellFile==='cashregister' ? hero(file[0])+'<section class="panel wage-panel"><h2>Cash Register · Planned</h2><p>Cash entry is not enabled. The planned register will track receipts, payments, supporting documents and the counted balance.</p><a href="#sources">Back to Source Control</a></section>'
+    : ['bankreview','sourcedocs'].includes(shellFile) ? hero(file[0])+structureUI.render(shellFile,shellDetail)
+    : running ? hero('Running Cost')+runningView(shellDetail,renderFront,escape,renderAccounts)
     : salesMatrix ? hero(file[0])+renderSalesMatrixBoard(shellFile)
     : shellFile==='accounts' ? hero('Chart of Accounts')+renderAccounts(shellDetail)
     : shellFile==='documentlibrary' ? hero('Document Library')+renderLibrary() : '';
   $('#breadcrumb-title').textContent = board ? (board.id==='inventoryfunding' ? FILES[board.id][0]+' / '+view[1] : 'Inventory Management / '+FILES[board.id][0]) : file[1] === file[0] ? file[0] : file[1] + ' / ' + file[0];
   document.title = (purchaseTitle||file[0]) + ' · Accounting CRM';
-  $('.demo-badge').textContent = board || running || salesMatrix || shellFile==='accounts' || shellFile==='documentlibrary' ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
+  $('.demo-badge').textContent = board || running || shellFile==='sources' || salesMatrix || shellFile==='accounts' || shellFile==='documentlibrary' ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
 }
 // Retained working renderer; business data is not rendered during structure review.
 function renderWorkspace() {

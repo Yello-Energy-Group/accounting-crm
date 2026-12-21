@@ -1,0 +1,146 @@
+import {updateExpenses,datedExpenses} from './run-table.js';
+import {directHeads} from './contractor-accounts.js';
+// Each approved change adds a dated version. The imported costs remain the baseline.
+export const financeKey='accounting-crm-finance-registers-v1';
+const legacyKey='accounting-crm-register-sources-v1';
+export const localDay=(at=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'}).format(at);
+export function validDay(value){
+ return /^\d{4}-\d\d-\d\d$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
+}
+export function budgetAt(data,day){
+ if(!validDay(day))throw Error('Choose a valid budget date.');
+ data=datedExpenses(data,day);
+ const rows=new Map(data.costs.map(c=>[c.ref,c]));
+ if(rows.size!==data.costs.length)throw Error('Duplicate expense references. Review the source register.');
+ for(const event of data.costChanges||[]){
+   if(event.effective>day)continue;
+   if(event.action==='Deactivate')rows.delete(event.ref);
+   else rows.set(event.ref,event.after);
+ }
+ return [...rows.values()].map(row=>{
+   if(data.chartRevisionDay&&day>=data.chartRevisionDay&&row.category==='Direct Cost'&&
+      (row.head==='Bank Fees'&&/^65[0-6]$/.test(row.code)||row.head==='Commissions'&&/^rep commissions$/i.test(row.name)))
+     return {...row,category:'Operating Cost'};
+   if(row.head!=='Warehouse'||row.code)return row;
+   const match=data.accounts?.filter(a=>a[5]==='WAREHOUSE EXPENSE'&&a[6]==='Entry'&&a[0]===row.name);
+   return match?.length===1?{...row,code:String(match[0][1])}:row;
+ });
+}
+export function expenseAccounts(accounts){
+ const options=accounts.filter(r=>r[6]==='Entry'&&/^\d+$/.test(r[1])&&/^Expense · (Direct cost|Operating$)/.test(r[2])&&!/^Employees/.test(r[5]))
+ .map(r=>({code:String(r[1]),name:directHeads.includes(r[5])?r[5]+' · '+r[0]:r[0],postingHead:r[5],category:r[2].includes('Direct')?'Direct Cost':'Operating Cost',
+ head:directHeads.includes(r[5])?'Contractors':({ 'Electricians and Technicians':'Contractors','Operating Cost':'Contractors','Professionals':'Contractors','Yello Contractors':'Contractors','Indirect Contractors':'Contractors','Rep Commissions':'Commissions','201 Suppliers':'Stock','DIRECT COST':'Stock',Taxation:'Government','WAREHOUSE EXPENSE':'Warehouse','BANK FEES':'Bank Fees' })[r[5]]||r[5]}));
+ // A shared forecast can span individual accounts. Never create a posting code for a pool.
+ for(const [name,head,codes] of [
+   ['Electrician base budget','Contractors',['250','251','252']],
+   ['Roofer budget','Contractors',accounts.some(r=>r[3]==='Shared electrician extras'||r[0]==='Direct Technician Cost')?['254','255','256']:['253','254','255']],
+   ['Electrician extras budget','Contractors',['257','258','259']],
+   ['Technician extras budget','Contractors',['260','261','262']],
+   ['Rep commission budget','Commissions',options.filter(a=>a.head==='Commissions').map(a=>a.code)]
+ ]){
+   const category=head==='Commissions'?options.find(a=>a.head===head)?.category:'Direct Cost';
+   if(codes.length>1&&codes.every(code=>options.some(a=>a.code===code&&a.head===head&&a.category===category)))
+     options.unshift({name:name+' (combined)',head,category,code:codes.join(', ')});
+ }
+ return options;
+}
+// Existing installation and rep totals cover multiple people, even before codes are confirmed.
+function pool(row){
+ if(!row||row.category!=='Direct Cost'&&row.head!=='Commissions')return '';
+ if(row.code)return row.code.includes(', ')?row.code:'';
+ if(row.head==='Contractors'&&/electrician contractors/i.test(row.name))return '250, 251, 252';
+ if(row.head==='Commissions'&&/rep commissions/i.test(row.name))return 'rep';
+ return '';
+}
+export function allowedAccount(row,account){
+ if(!row)return true;
+ if(['Operating Cost','Professionals'].includes(row.contractorGroup)&&account.postingHead!==row.contractorGroup)return false;
+ if(String(row.code)==='253'&&row.head==='Contractors')return false;
+ if(row.head!==account.head||row.category!==account.category)return false;
+ const required=pool(row);
+ return !required||(required==='rep'?account.code.includes(', '):required===account.code);
+}
+export const periods={Weekly:52,Fortnightly:26,Monthly:12,Yearly:1};
+export function buildEvent(data,input,now=new Date()){
+ const {action,ref,effective,code,frequency}=input;
+ if(!['Add','Edit','Schedule increase','Deactivate'].includes(action)||!ref)throw Error('Choose an expense action.');
+ if(!validDay(effective))throw Error('Choose a valid effective date.');
+ const reason=input.reason?.trim(),reviewer=input.reviewer;
+ if(!reason||!['Vick','Admin'].includes(reviewer))throw Error('Enter the reason and select who is confirming.');
+ const prior=(data.costChanges||[]).filter(x=>x.ref===ref).at(-1);
+ if(prior&&effective<=prior.effective)throw Error('Choose a date after the last change on '+prior.effective+'.');
+ const rows=budgetAt(data,effective);
+ const before=rows.find(r=>r.ref===ref)||null;
+ if(action==='Add'?(prior||before||data.costs.some(c=>c.ref===ref)):!before)throw Error('Check the selected expense and effective date.');
+ if(before?.head==='Wages')throw Error('Use the Wages editor.');
+ const approved=now.toISOString();
+ let after=null;
+ if(action!=='Deactivate'){
+   const account=expenseAccounts(data.accounts).find(a=>a.code===code);
+   if(!account)throw Error('Select a numbered expense entry from the chart.');
+   if(!allowedAccount(before,account))throw Error('Select an account in the same cost category. Review unmapped categories first.');
+   const name=input.name?.trim();
+   if(!name||!Object.hasOwn(periods,frequency)||!/^\d+(\.\d{1,2})?$/.test(input.amount))throw Error('Check the expense name, frequency and dollar amount.');
+   const cents=Math.round(Number(input.amount)*100)*periods[frequency];
+   if(!Number.isSafeInteger(cents)||cents<=0)throw Error('Enter a positive amount or use Deactivate.');
+   const annual=cents/100;
+   if(action==='Schedule increase'&&(effective<=localDay(now)||!Number.isFinite(before.annual)||annual<=before.annual))
+      throw Error('An increase needs a future date and a higher annual cost.');
+   if(action==='Schedule increase'&&before.code&&before.code!==code)throw Error('Use Edit to change the account.');
+   const overlap=r=>{
+     if(!r||r.ref===ref)return false;
+     const occupied=pool(r)||r.code;
+     if(!occupied)return false;
+     if(occupied==='rep')return account.head==='Commissions';
+     return Boolean((pool(r)||code.includes(', '))&&occupied.split(', ').some(n=>code.split(', ').includes(n)));
+   };
+   if(rows.some(overlap)||(data.costChanges||[]).some(e=>e.effective>effective&&overlap(e.after)))throw Error('This account overlaps a combined budget. Check for double counting.');
+   const duplicate=r=>r&&r.ref!==ref&&r.name.trim().toLowerCase()===name.toLowerCase()&&(!r.code||r.code===code);
+   if(rows.some(duplicate)||(data.costChanges||[]).some(e=>e.effective>effective&&duplicate(e.after)))throw Error('An expense with this name already exists. Check for double counting.');
+   after={...before,ref,name,code,contractorGroup:account.head==='Contractors'?(account.category==='Direct Cost'?'Direct Cost':account.postingHead):undefined,head:account.head,category:account.category,frequency,annual,
+      monthly:Math.round(cents/12)/100,weekly:Math.round(cents/52)/100,
+      basis:input.basis||before?.basis||'Estimate',status:'Confirmed',effective,approvedDate:approved,updated:approved,created:before?before.created:approved};
+   if(before&&['name','annual','frequency','code','basis','category','head'].every(k=>before[k]===after[k]))throw Error('Change a field before reviewing.');
+ }
+ return {action,ref,effective,before,after,reason,reviewer,approved};
+}
+let baseline;
+export function storedBudget(){
+ return JSON.parse(localStorage.getItem(financeKey)||'null')||baseline;
+}
+export async function loadBudget(){
+ const saved=storedBudget();
+ if(location.origin!=='http://127.0.0.1:4173'){
+   if(!saved)throw Error('Load the finance register in this browser first.');
+   return saved;
+ }
+ const res=await fetch('/local-accounts',{method:'POST',headers:{'X-Register':'accounts'},cache:'no-store'});
+ if(!res.ok){if(saved&&res.status===404)return saved;throw Error('Chart of Accounts unavailable.');}
+ const chart=await res.json();
+ const {mergeContractorChart,withContractorAccounts}=await import('./contractor-accounts.js');
+ const original=localStorage.getItem(financeKey);
+ const current=storedBudget();
+ const accounts=mergeContractorChart(current?.accounts,chart);
+ if(current){
+   const merged=updateExpenses(withContractorAccounts(current,accounts),chart);
+   if(accounts!==current.accounts||merged.runTable!==current.runTable||merged.contractorRoster!==current.contractorRoster){
+     if(original!==localStorage.getItem(financeKey))throw Error('Budget changed. Refresh before merging.');
+     if(original){
+       localStorage.setItem(financeKey+'-before-run-table',original);
+       localStorage.setItem(financeKey,JSON.stringify(merged));
+     }else baseline=merged;
+   }
+   return merged;
+ }
+ const legacy=JSON.parse(localStorage.getItem(legacyKey)||'null');
+ const costs=legacy?.costs?.length?legacy.costs:chart.baselineCosts;
+ if(!costs?.length)throw Error('Load the finance register to see Running Cost.');
+ baseline=updateExpenses({format:'accounting-finance-v1',accounts,costs},chart);
+ return baseline;
+}
+export function saveChange(data,original,event){
+ if(localStorage.getItem(financeKey)!==original)throw Error('The register changed. Reload and review again.');
+ const updated={...data,costChanges:[...(data.costChanges||[]),event]};
+ localStorage.setItem(financeKey,JSON.stringify(updated));
+ return updated;
+}

@@ -12,9 +12,9 @@ export function createStructureShell({icon,escape:esc,render}) {
   function navigation(file) {
     const dropdowns = GROUPS.filter(([label]) => visibleSections.includes(label)).map(([label, symbol, files]) => {
       const active = FILES[file][1] === label;
-      const links = files.filter(id => FILES[id][0] !== label).map(id => {
+      const links = files.filter(id => id==='sources'||FILES[id][0] !== label).map(id => {
         const current = id === file ? 'class="structure-board-link active" aria-current="page"' : 'class="structure-board-link"';
-        return `<a ${current} href="#${id}">${FILES[id][0]}</a>`;
+        return `<a ${current} href="#${id}">${id==='sources'?'All sections':FILES[id][0]}</a>`;
       }).join('');
       return `<details class="structure-nav-group" name="sidebar-sections" ${active ? 'open' : ''}><summary class="nav-item section-link ${active ? 'active' : ''}">${icon(symbol)}<span>${label}</span><span class="structure-chevron" aria-hidden="true">⌄</span></summary><div class="structure-nav-links">${links}</div></details>`;
     }).join('');
