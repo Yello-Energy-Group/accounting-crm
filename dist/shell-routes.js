@@ -23,6 +23,7 @@ export const FILES = {
  profitloss:['Monthly Profit & Loss','Forecast Control','Installed work: original estimate, latest forecast and final actual GP and net profit.','pie','overview'],
  sources:['Source Control','Source Control','Chart of Accounts, Running Cost, bank statement review and source documents.','file','overview'],
  accounts:['Chart of Accounts','Source Control','Review locked account heads and their approved reporting classification.','file','overview'],
+ cashregister:['Cash Register','Source Control','Cash receipts, payments and balance checks.','wallet','overview'],
  bankreview:['Bank Statement Review','Source Control','Tally statement lines against supporting records; review unmatched items.','wallet','overview'],
  sourcedocs:['Source Documents','Source Control','Register supporting source files, coverage and review status.','file','overview'],
  documentlibrary:['Document Library','Source Control','SKU rules and approved product lists.','file','overview'],
@@ -67,7 +68,7 @@ export const GROUPS = [
  ['Business Overview','grid',['dashboard','reports','notifications','tasks','activity','redlines']],
  ['Work Files','briefcase',['workfiles','clients','upcoming','payments','operating','income','expenses','equity','cash']],
  ['Forecast Control','trend',['management','salesforecast','profitloss','targets']],
- ['Source Control','file',['sources','accounts','running','bankreview','sourcedocs','documentlibrary']],
+ ['Source Control','file',['sources','accounts','running','bankreview','cashregister','sourcedocs','documentlibrary']],
  ['Inventory Management','inventoryControl',['inventoryitems','purchaseandreceive','stockoverview','allocateanddispatch','supplierdirectory']],
  ['Sales Matrix','trend',['pricelist','gpcalculation','salestargets','commissions']],
  ['Inventory Control','inventoryControl',['inventory','supplieraccounts','pricelists','supplierdocs']],
@@ -84,7 +85,14 @@ export function resolveRoute(hash) {
   if(raw==='pricelist'&&sub==='sales-targets')file='salestargets';
   if(raw==='pricelist'&&sub==='commissions')file='commissions';
   if(!FILES[file])file='business';
-  const detail=file==='running'&&['wages','editing'].includes(sub)?sub:file==='purchaseandreceive'&&sub?[sub,section].filter(Boolean).join('/'):
+  if(file==='running'&&sub==='contractors'&&['operating','professionals'].includes(section))
+    return {file,detail:'contractors/'+section,legacy:FILES.running[4]};
+  if(file==='accounts'&&sub==='contractors'&&['operating','professionals'].includes(section))
+    return {file,detail:'contractors/'+section,legacy:FILES.accounts[4]};
+  if(['running','accounts'].includes(file)&&sub==='contractors'&&['direct','yello','indirect'].includes(section))
+    return {file:'accounts',detail:'contractors/'+section,legacy:FILES.accounts[4]};
+  const detail=file==='running'&&sub==='notes'?'notes/'+(section||'wages'):
+    file==='running'&&['wages','contractors','warehouse','bank-fees','editing'].includes(sub)?sub:file==='purchaseandreceive'&&sub?[sub,section].filter(Boolean).join('/'):
     ['clients','targets','review','payments','accounts'].includes(file)?sub||'':'';
   return {file,detail,legacy:FILES[file][4]};
 }
