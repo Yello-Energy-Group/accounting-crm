@@ -1,10 +1,13 @@
+import {chartEditor} from './chart-editor.js';
+import {currentChart} from './chart-changes.js';
 import {accountNo,accountNote} from './account-numbers.js';
 import {updateExpenses} from './run-table.js';
-import {accountNav,registerList} from './account-register.js';
-import {warehouseView} from './warehouse.js';
+import {accountPath,expenseDirectory,expenseOverview} from './expense-directory.js';
+import {accountNav,registerList,directClass} from './account-register.js';
+
 import {gstRegister} from './gst-register.js';
 import {financeKey,budgetAt,localDay,storedBudget,loadBudget,validDay} from './cost-domain.js';
-import {chartContractors} from './contractors.js';
+
 import {expiryWindow,initialRegisterDate,stockPosition} from './inventory-domain.js';
 import {mergeContractorChart,withContractorAccounts} from './contractor-accounts.js';
 import {preciseMoney} from './domain.js';
@@ -33,7 +36,7 @@ function accountGuide(columns,rows){
   const [head,number,classification,description,type]=['Head','No','Classification','Category description','Type'].map(label=>columns.indexOf(label));
   const lookup=rows.slice().sort((a,b)=>(parseInt(accountNo(a[number]))||Infinity)-(parseInt(accountNo(b[number]))||Infinity)).map(row=>{
     const subtotal=row[type]==='Subtotal';
-    return '<tr>'+[row[head],accountNo(row[number])||(subtotal?'Subtotal':'Unassigned'),row[number]||'—',row[classification]||'—',accountNote(row[description])].map(v=>'<td>'+text(v)+'</td>').join('')+'</tr>';
+    return '<tr>'+[row[head],accountNo(row[number])||(subtotal?'Subtotal':'Unassigned'),row[10]||row[12]?.local?'—':row[number]||'—',row[classification]||'—',accountNote(row[description])].map(v=>'<td>'+text(v)+'</td>').join('')+'</tr>';
   }).join('');
   return `<section class="panel account-guide"><div class="panel-header"><h2>Account numbers · New and previous</h2></div>
     <div class="panel-body"><p>Each head has 100 numbers. Larger folders combine several heads. Only individual accounts have posting numbers. Suppliers use 1001–1100. Search the register for “old 250” to find the former account 250. Vick approves new heads and changes.</p><p>The preparer records each entry. A second person checks it. Vick approves payments and exceptions. Gimbla remains the official ledger.</p></div>
@@ -50,7 +53,7 @@ function accountGuide(columns,rows){
     <dt>Cash and bank receipts</dt><dd>Total Cash adds OFP Cash and Extra Cash. Count each receipt once. Moving that cash into the bank is a transfer. A customer deposit can arrive before the job income is earned.</dd>
     <dt>Gross and net profit</dt><dd>Sales less direct costs gives gross profit. Subtract operating costs once to get management net profit before income tax. Margin is the relevant profit divided by sales, expressed as a percentage.</dd>
     <dt>Budget and actual</dt><dd>Running Cost records planned commitments. Compare the budget with actual costs for the same period. Weekly, monthly and annual budget figures are different views of the same costs.</dd>
-    <dt>Management codes and ledger codes</dt><dd>These numbers organise the CRM reports. Gimbla or Xero holds the official ledger. Match each supplier payment to its bill so the job cost is counted once.</dd>
+    <dt>Management codes and ledger codes</dt><dd>These numbers organise the CRM reports. Gimbla holds the official ledger. Match each supplier payment to its bill so the job cost is counted once.</dd>
     </dl></section>`;
 }
 export function renderAccounts(detail=''){
@@ -73,27 +76,33 @@ export function renderAccounts(detail=''){
         localStorage.setItem(financeKey,JSON.stringify(updated));
         finance=updated;
       }
-      mount.innerHTML=accountTable(detail,accounts);
+      mount.innerHTML=accountTable(detail,accounts,chart);
     }catch(error){
       mount.innerHTML='<p role="alert">'+text(error.message)+'</p>'+accountTable(detail,finance?.accounts);
     }
   });
   return '<div id="account-mount"></div>';
 }
-function accountTable(detail,accounts){
-  const [columns=[],...rows]=accounts||[];
-  const contractorsTab=detail==='contractors'||detail.startsWith('contractors/');
+export function accountTable(detail,accounts,chart){
+  if(detail==='editing')return '<section class="front-register">'+accountNav(detail)+(accounts?.length?chartEditor(accounts,text):'<p>Load your local chart before editing.</p>')+'</section>';
+  const [columns=[],...rows]=currentChart(accounts||[]);
+  const view=accountPath(detail).split('/')[0];
   const classification=columns.indexOf('Classification');
   const types=[...new Set(rows.map(row=>row[classification]).filter(Boolean))];
-  const selected=types.find(type=>encodeURIComponent(type)===detail)||'';
+  const selected=detail==='direct-register'?directClass:types.find(type=>encodeURIComponent(type)===detail)||'';
   const navigation=accountNav(detail);
-  if(detail==='bank-fees')return '<section class="front-register">'+navigation+warehouseView(text,'Bank Fees')+'</section>';
-  if(detail==='warehouse')return '<section class="front-register">'+navigation+warehouseView(text)+'</section>';
+  if(view==='expenses')return '<section class="front-register">'+navigation+expenseOverview(rows)+'</section>';
+  if(['direct','operating','other-expenses'].includes(view)){
+    const saved=typeof localStorage==='undefined'?null:storedBudget();
+    const metadata=[...(chart?.contractorRoster?.items||[]),...(saved?.costs?budgetAt(saved,localDay()):[])].map(({code,costType})=>({code,costType}));
+    const history=typeof localStorage==='undefined'?[]:JSON.parse(localStorage.getItem('accounting.crm.gst.v1')||'[]');
+    return '<section class="front-register">'+navigation+expenseDirectory(detail,rows,text,metadata,history)+'</section>';
+  }
   if(detail==='gst'||detail==='gst-edit'){
     const editing=detail==='gst-edit'&&location.hash==='#running/editing/gst';
     return '<section class="front-register">'+(editing?'':navigation)+gstRegister(rows,text,editing)+'</section>';
   }
-  if(contractorsTab)return '<section class="front-register">'+navigation+chartContractors(detail,rows,text)+'</section>';
+
   if(detail==='guide')return '<section class="front-register">'+navigation+accountGuide(columns,rows)+'</section>';
   return '<section class="front-register">'+navigation+registerList(rows,selected,text,detail)+'</section>';
 }
@@ -229,14 +238,14 @@ function inventoryCell(field, values) {
   const model = field === 'Product model' ? ' item-model' : '';
   return '<td><span class="item-field' + model + '">' + label + '</span></td>';
 }
-const costCols=['Status','Account no.','Effective','Annual cost','Monthly cost','Weekly cost','Account head','Account category','Cost basis','Pay frequency','Cut cost','Approved date','Creation log','Last update'];
+const costCols=['Status','Account no.','Cost behaviour','Effective','Annual cost','Monthly cost','Weekly cost','Account head','Cost category','Cost basis','Pay frequency','Cut cost','Approved date','Creation log','Last update'];
 const installCostHeads = new Set(['wages','employee','employees','contractor','contractors','electrician','electricians']);
 let warehouseLoaded=false;
-let budgetDay='';
+import {scenario,projectJobs,jobControl,wageNote} from './running-inputs.js';
 function costRows(){
   const data=storedBudget()||source;
-  return budgetAt(data,budgetDay||localDay()).map(c=>({name:c.business?c.name+' · '+c.business:c.name,group:c.head,stamp:c.approvedDate,id:c.ref,action:'cost',search:[c.name,c.contractorGroup,c.role,c.business,c.code,c.head,c.category,c.frequency,c.status].join(' '),
-    values:[c.status,c.code||"Unlinked",date(c.effective),money(c.annual),money(c.monthly),money(c.weekly),c.head,c.category,c.basis,c.frequency,c.cut,date(c.approvedDate),date(c.created),date(c.updated)],cost:c}));
+  return projectJobs(budgetAt(data,scenario.day||localDay())).map(c=>({name:c.business?c.name+' · '+c.business:c.name,group:c.head,stamp:c.approvedDate,id:c.ref,action:'cost',search:[c.name,c.contractorGroup,c.role,c.business,accountNo(c.code),c.costType,c.head,c.category,c.frequency,c.status].join(' '),
+    values:[c.status,accountNo(c.code)||"Unlinked",c.costType||"Unclassified",date(c.effective),money(c.annual),money(c.monthly),money(c.weekly),c.head,c.category,c.basis,c.frequency,c.cut,date(c.approvedDate),date(c.created),date(c.updated)],cost:c}));
 }
 function filterRows(rows,filter){
   return rows.filter(row=>{
@@ -318,8 +327,7 @@ function inventoryCategoryOrder() {
 
 export function renderFront(board,warehouse){
   const inventory=board==='inventoryitems',installCosts=board==='install-costs';
-  const savedCosts=inventory?null:storedBudget();
-  if(!inventory&&!warehouseLoaded&&(!savedCosts?.contractorRoster||!savedCosts?.runTable||!savedCosts.accounts?.some(r=>r[5]==='WAREHOUSE EXPENSE')||!savedCosts.accounts?.some(r=>r[0]==='Direct Electrician Extra Cost'))&&typeof location!=='undefined'&&location.origin==='http://127.0.0.1:4173'){
+  if(!inventory&&!warehouseLoaded&&typeof location!=='undefined'&&location.origin==='http://127.0.0.1:4173'){
     queueMicrotask(async()=>{
       const slot=document.getElementById('budget-mount');
       if(!slot)return;
@@ -335,14 +343,14 @@ export function renderFront(board,warehouse){
   const years=new Set([year,...rows.filter(r=>r.stamp&&Number.isFinite(Date.parse(r.stamp))).map(r=>Number(dayKey.format(new Date(r.stamp)).slice(0,4)))]);
   for(let y=year+1;y<=2030;y++)years.add(y);
   const orderedYears=[year,...[...years].filter(y=>y<year).sort((a,b)=>b-a),...[...years].filter(y=>y>year).sort((a,b)=>a-b)];
-  const totals=inventory?[]:[['Cost items',shown.length],...['annual','monthly','weekly'].map(k=>{const known=shown.filter(r=>Number.isFinite(r.cost[k]));return [k==='annual'?'Annual budget · known amounts':k==='monthly'?'Monthly budget · known amounts':'Weekly budget · known amounts',known.length?money(known.reduce((s,r)=>s+r.cost[k],0)):'Pending'];})];
+  const totals=inventory?[]:[['Cost items',shown.length],...['annual','monthly','weekly'].map(k=>{const known=shown.filter(r=>Number.isFinite(r.cost[k]));return [k==='annual'?'Annual budget · known amounts':k==='monthly'?'Monthly budget · known amounts':'Weekly budget · known amounts',known.length?money(known.reduce((s,r)=>s+Math.round(r.cost[k]*100),0)/100):'Pending'];})];
   const options=[...new Set(rows.map(r=>r.group).filter(Boolean))].sort(inventory ? inventoryCategoryOrder() : undefined).map(x=>[x,inventory?categoryLabel(x):x]);
   const cells=shown.map(r=>{
     const action=inventory?'data-inv="'+r.action+'"':'data-front-cost';
     return '<tr><td><button class="record-link" '+action+' data-id="'+text(r.id)+'">'+text(r.name)+'</button>'+'</td>'+(inventory?inventoryFields.map(field=>inventoryCell(field,r.values)).join(''):r.values.map(v=>'<td>'+text(v==null||v===''?'—':v)+'</td>').join(''))+'</tr>';
   }).join('');
   return '<section class="front-register">'+(inventory?warehouseAlerts(warehouse):'')+(inventory?categoryDashboard(rows,f,options):'<div class="front-metrics">'+totals.map(([label,value])=>'<div><span>'+text(label)+'</span><strong>'+text(value)+'</strong></div>').join('')+'</div>')+
-    (inventory?'':'<div class="budget-date"><label>Budget as at <input type="date" data-budget-day value="'+(budgetDay||localDay())+'"></label><button class="button secondary" type="button" data-budget-today>Today</button><a href="#running/editing">Edit expenses or view history →</a><span>'+shown.filter(r=>!r.cost.code).length+' unlinked · '+shown.filter(r=>!Number.isFinite(r.cost.annual)).length+' without annual amounts</span></div><p>Budget rates at the selected date. Imported amounts apply until changed. Period filters below use approval dates.</p>')+
+    (inventory?'':'<div class="budget-date"><label>Budget as at <input type="date" data-budget-day value="'+(scenario.day||localDay())+'"></label><button class="button secondary" type="button" data-budget-today>Today</button><a href="#running/editing">Edit expenses or view history →</a><span>'+shown.filter(r=>!r.cost.code).length+' unlinked · '+shown.filter(r=>!Number.isFinite(r.cost.annual)).length+' without annual amounts</span></div>'+jobControl(rows.map(r=>r.cost))+'<p>Period filters use approval dates.'+wageNote(shown.map(r=>r.cost))+'</p>')+
     '<form data-front-filter="'+board+'"><label>Search<input name="query" type="search" value="'+text(f.query)+'" placeholder="'+(inventory?'Product, model or SKU':'Expense, account number or head')+'"></label>'+
     (inventory?'':select('costCategory','Cost category',[...new Set(rows.map(r=>r.cost.category||'Unclassified'))].map(v=>[v,v]),f.costCategory)+
       select('link','Chart link',[['linked','Linked'],['unlinked','Unlinked']],f.link))+
@@ -368,13 +376,14 @@ export function bindFront(render,toast,modal){
     }
     const clear=e.target.closest('[data-front-clear]');
     if(clear){applied.delete(clear.dataset.frontClear);render();}
-    if(e.target.closest('[data-budget-today]')){budgetDay='';render();return;}
+    if(e.target.closest('[data-budget-today]')){scenario.day='';render();return;}
     const button=e.target.closest('[data-front-cost]');
     if(button){const row=costRows().find(r=>r.id===button.dataset.id);if(row)modal(row.name,'<dl class="front-detail">'+costCols.map((c,i)=>'<div><dt>'+text(c)+'</dt><dd>'+text(row.values[i]??'—')+'</dd></div>').join('')+'</dl>',()=>{},'Close');}
   });
   document.addEventListener('change',async e=>{
+    if(e.target.matches('[data-week-jobs]')&&!e.target.closest('[data-cost-board]')){scenario.jobs=e.target.value;render();return;}
     if(e.target.matches('[data-budget-day]')){
-      budgetDay=validDay(e.target.value)?e.target.value:'';render();return;
+      scenario.day=validDay(e.target.value)?e.target.value:'';render();return;
     }
     if(!e.target.matches('[data-front-import]'))return;
     try{const file=e.target.files[0];if(!file)return;if(file.size>4194304)throw Error('Choose a register file under 4 MB.');

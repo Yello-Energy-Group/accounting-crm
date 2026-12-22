@@ -6,6 +6,10 @@ export const families=[
  ['income','Income','Revenue and refunds','Revenue'],
  ['expenses','Expenses','Direct and operating costs','Expense']
 ];
+const classes={assets:'Asset',liabilities:'Liability',equity:'Equity',income:'Income',expenses:'Expense'};
+export function accountClass(row){
+ return classes[familyOf(row)]||'Unclassified';
+}
 export function familyOf(row){
  return families.find(f=>row[2]?.startsWith(f[3]))?.[0]||'other';
 }

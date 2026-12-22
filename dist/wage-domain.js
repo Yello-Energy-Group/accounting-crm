@@ -1,7 +1,7 @@
-export const columns = ['Name','Employee ID','Position','Employment type','Status','Account Head','Account Category','Account Type','Gross Package','Superannuation','Fuel Levy','Total Package','Creation Date','Last Update'];
+export const columns = ['Name','Employee ID','Position','Employment type','Status','Account Head','Cost Category','Cost Behaviour','Gross Package','Superannuation','Fuel Levy','Total Package','Creation Date','Last Update'];
 export const fields = [
  ['name','Name'],['position','Position'],['employment','Employment type',['Pending','Full-time','Part-time','Casual','Contractor']],['grade','Classification / level'],['status','Status',['Active','Inactive']],['head','Account Head'],
- ['category','Account Category',['Direct Cost','Operating Cost']],['type','Account Type',['Fixed','Variable']],
+ ['category','Cost Category',['Direct Cost','Operating Cost']],['type','Cost Behaviour',['Fixed','Variable']],
  ['base','Base before recorded increases','money'],['rate','Super rate (%)','money'],['fuel','Annual fuel levy','money'],
  ['fuelDate','Fuel effective date','date'],['joined','Date joined','date'],['joining','Joining salary','money'],
  ['contract','Employment contract URL','url'],

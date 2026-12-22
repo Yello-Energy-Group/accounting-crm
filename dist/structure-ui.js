@@ -1,26 +1,23 @@
-import {FILES, GROUPS} from './shell-routes.js';
+import {FILES, sectionGroups} from './shell-routes.js';
 
 // This renderer deliberately receives no business state and does not write storage.
 export function createStructureShell({icon,escape:esc,render}) {
   const sections=[['business','Business Overview','grid'],['workfiles','Work Files','briefcase'],['management','Forecast Control','trend'],['sources','Source Control','file'],['inventory','Inventory Control','box'],['review','Review & Month End','check']];
   const selection={};
-  const visibleSections = ['Business Overview', 'Forecast Control', 'Source Control', 'Inventory Management', 'Sales Matrix'];
+  const visibleSections=sectionGroups.map(s=>s.label);
   const sheet=(title,columns)=>`<section class="structure-sheet"><h2>${title}</h2><div class="table-wrap"><table><thead><tr>${columns.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody><tr><td colspan="${columns.length}" class="structure-empty">Structure only — no records displayed</td></tr></tbody></table></div></section>`;
   const rowList=(title,ids)=>`<section class="structure-files"><h2>${title}</h2>${ids.map(id=>`<a class="structure-file" href="#${id}"><span class="structure-icon">${icon(FILES[id][3])}</span><strong>${FILES[id][0]}</strong><span>${FILES[id][2]}</span><b aria-hidden="true">→</b></a>`).join('')}</section>`;
   const compare=()=>`<div class="structure-comparison" aria-label="Comparison layout"><span>Estimated</span><span>Actual</span><span>Difference</span></div>`;
   function tabs(file,labels){const selected=selection[file]||labels[0];return `<div class="structure-tabs" role="tablist" aria-label="${FILES[file][0]} views">${labels.map(label=>`<button type="button" role="tab" aria-selected="${selected===label}" class="${selected===label?'active':''}" data-structure-file="${file}" data-structure-tab="${label}">${label}</button>`).join('')}</div>`;}
   function navigation(file) {
-    const dropdowns = GROUPS.filter(([label]) => visibleSections.includes(label)).map(([label, symbol, files]) => {
-      const active = FILES[file][1] === label;
-      const links = files.filter(id => id==='sources'||FILES[id][0] !== label).map(id => {
+    return sectionGroups.map(({label,symbol,guide,files})=>{
+      const active = guide===file || files.includes(file) || FILES[file][1]===label;
+      const links = [guide,...files].map(id=>{
         const current = id === file ? 'class="structure-board-link active" aria-current="page"' : 'class="structure-board-link"';
-        return `<a ${current} href="#${id}">${id==='sources'?'All sections':FILES[id][0]}</a>`;
+        return `<a ${current} href="#${id}">${id===guide?'All Sections':id==='inventoryfunding'?'Stock and payments':FILES[id][0]}</a>`;
       }).join('');
       return `<details class="structure-nav-group" name="sidebar-sections" ${active ? 'open' : ''}><summary class="nav-item section-link ${active ? 'active' : ''}">${icon(symbol)}<span>${label}</span><span class="structure-chevron" aria-hidden="true">⌄</span></summary><div class="structure-nav-links">${links}</div></details>`;
     }).join('');
-    const [funding,,,symbol] = FILES.inventoryfunding;
-    const current = file === 'inventoryfunding';
-    return dropdowns + `<a href="#inventoryfunding" class="nav-item section-link ${current ? 'active' : ''}" ${current ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${funding}</span></a>`;
   }
   function body(file){
     if(file==='workfiles')return rowList('Client Work',['clients','upcoming','payments'])+rowList('Cost Work',['operating'])+rowList('Money Records',['income','expenses','equity','cash']);
@@ -44,7 +41,7 @@ export function createStructureShell({icon,escape:esc,render}) {
     if(file==='accounts')return tabs(file,['Approved Heads','New Entry Review'])+(selection[file]==='New Entry Review'?sheet('New Expense / Account Review',['Source Reference','Party / Description','Amount','New Expense / New Head','Proposed Existing Head','Direct / Operating / Other','Fixed / Variable / Mixed','Job / Coverage','Evidence','Reason','Reviewer','Status','Mapping Version'])+`<p class="structure-intro">Planned statuses: Needs Review · Awaiting Evidence · Awaiting Approval · Approved · Rejected · Applied. New expenses do not automatically create new account heads. Vick approves new heads and changes to locked codes. Unknown entries remain visible; no silent zero or duplicate cost. Notifications and approval processing are not active in this shell.</p>`:sheet('Approved Chart of Accounts',['Account Code','Parent Head','Account Name','Reporting Classification','Fixed / Variable / Mixed','Effective Date','Approval Status'])+`<p class="structure-intro">Existing approved codes remain locked. Running Cost classifications have been reviewed against Heads; identified conflicts and unmatched items still need owner review. This shell does not change source data or approve mappings.</p>`);
     if(file==='bankreview')return sheet('Statement Coverage',['Account Reference','Statement Reference','Period Start','Period End','Opening Balance','Closing Balance','Coverage Check','Review Status'])+sheet('Statement Tally Working Layout',['Date','Statement Line Reference','Description','Money In','Money Out','Matched Source Record','Account Head','Job / Period','Difference','Evidence','Reviewer','Status'])+`<p class="structure-intro">Review only. A bank payment is not automatically an expense, and a receipt is not automatically revenue. No bank feed, ledger posting or bank reconciliation is implemented.</p>`;
     if(file==='sourcedocs')return sheet('Source Documents',['Document Reference','Type','Coverage Start','Coverage End','Version','Source Location','Received Date','Review Status','Responsible Person']);
-    if(file==='reports')return rowList('Reports',['gross','final','running','operating','cash','stock','activity']);
+    if(file==='reports')return rowList('Reports',['balance-sheet','profit-and-loss','cash-flow','financial-statements']);
     if(file==='notifications')return sheet('Notifications',['Date','Type','Related File','Message','Status'])+rowList('Exception Monitoring',['redlines']);
     if(file==='tasks')return sheet('Tasks',['Task','Related Client / File','Owner','Due Date','Status']);
     if(file==='clients')return `<p class="structure-intro">Open a client worksheet to enter income and costs. Its totals feed Gross Profit.</p><a class="button primary" href="#clientworksheet">View Client Worksheet</a>`+sheet('Client Job Files',['Client','Order Reference','Installation Status','Payment Status','Estimated GP','Actual GP','Difference','Open File']);

@@ -25,7 +25,7 @@ export function expenseEditor(esc){
      const choices=(values,chosen)=>values.map(v=>opt(v,v,chosen)).join('');
      const label=(title,control)=>'<label>'+title+control+'</label>';
      const select=(name,body)=>'<select required name="'+name+'">'+body+'</select>';
-     const description=r=>r?esc(r.name)+' · '+esc(r.frequency||'—')+' · '+esc(accountNo(r.code)||'Unlinked')+' · '+cash(r.annual)+'/year':'—';
+     const description=r=>r?esc(r.name)+' · '+esc(r.costType||'Unclassified')+' · '+esc(r.frequency||'—')+' · '+esc(accountNo(r.code)||'Unlinked')+' · '+cash(r.annual)+'/year':'—';
      const history=()=>'<section class="panel wage-panel"><h2>Change history · '+events.length+'</h2>'+
        (!events.length?'<p>No changes recorded. Imported costs are the starting budget.</p>':
         '<div class="wage-scroll"><table><thead><tr>'+['Effective','Action','Before','After','Reason','Confirmed by','Saved'].map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
@@ -47,6 +47,7 @@ export function expenseEditor(esc){
        const missing=!add&&!row||!stop&&!codes.length;
        const details=missing?'':(stop?'':label('Expense name','<input required name="name" maxlength="140" value="'+esc(add?'':row.name)+'">')+
          label('Chart account',select('code',opt('','Choose a numbered account','')+codes.map(o=>opt(o.code,accountNo(o.code)+' · '+o.name+' · '+o.category,add?'':row.code)).join('')))+
+         label('Cost behaviour',select('costType',opt('','Choose fixed or variable','')+choices(['Fixed','Variable'],add?'':row.costType)))+
          label('Amount per payment (AUD)','<input required type="number" min="0.01" step="0.01" name="amount" value="'+amount+'">')+
          label('Frequency',select('frequency',choices(Object.keys(periods),freq)))+
          label('Cost basis',select('basis',choices([...new Set(['Estimate','Accurate',...rows.map(r=>r.basis).filter(Boolean)])],add?'Estimate':row.basis||'Estimate'))))+

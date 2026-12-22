@@ -1,6 +1,6 @@
 // Routes are files. Related views may use tabs inside a file.
 export const FILES = {
- business:['Business Overview','Business Overview','Dashboard, Reports, Notifications and Tasks.','grid','overview'],
+ business:['Business Overview','Business Overview','Dashboard, financial reports and red line tags.','grid','overview'],
  clientworksheet:['Client Worksheet','Work Files','Client income and direct-cost breakdown in one working file.','people','overview'],
  stock:['Stock & Demand','Inventory Control','On-hand, sold, reserved, available and incoming stock.','box','inventory'],
  products:['Products & Suppliers','Inventory Control','Product catalogue, SKU details and supplier directory.','box','inventory'],
@@ -19,18 +19,23 @@ export const FILES = {
  dashboard:['Dashboard','Business Overview','Your business performance and priorities at a glance.','grid','overview'],
  salesperformance:['Sales & Installation Performance','Forecast Control','Legacy link to sales forecasting and installed profit reporting.','trend','overview'],
  management:['Forecast Control','Forecast Control','Forecast profit, review installed results and set profitable sales targets.','trend','overview'],
+ weeklycost:['Weekly Cost Performance','Forecast Control','Compare the plan with approved transactions by work week.','activity','overview'],
  salesforecast:['Sales Profit Forecast','Forecast Control','Expected GP and net profit from confirmed sales against budgeted operating costs.','trend','overview'],
- profitloss:['Monthly Profit & Loss','Forecast Control','Installed work: original estimate, latest forecast and final actual GP and net profit.','pie','overview'],
- sources:['Source Control','Source Control','Chart of Accounts, Running Cost, bank statement review and source documents.','file','overview'],
+ profitloss:['Installed Job Performance','Forecast Control','Installed work: original estimate, latest forecast and final actual GP and net profit.','pie','overview'],
+ sources:['Source Control','Source Control','Chart of Accounts, Running Cost, bank reconciliation and cash register.','file','overview'],
  accounts:['Chart of Accounts','Source Control','Review locked account heads and their approved reporting classification.','file','overview'],
  cashregister:['Cash Register','Source Control','Cash receipts, payments and balance checks.','wallet','overview'],
- bankreview:['Bank Statement Review','Source Control','Tally statement lines against supporting records; review unmatched items.','wallet','overview'],
- sourcedocs:['Source Documents','Source Control','Register supporting source files, coverage and review status.','file','overview'],
- documentlibrary:['Document Library','Source Control','SKU rules and approved product lists.','file','overview'],
- reports:['Reports','Business Overview','Profit, cost, cash and inventory reports in one place.','file','control'],
- notifications:['Notifications','Business Overview','Review alerts and updates that need attention.','bell','control'],
- tasks:['Tasks','Business Overview','Actions, owners and due dates for the team.','check','overview'],
- activity:['Activity Logs','Business Overview','Review recorded changes across the workspace.','activity','control'],
+ bankreview:['Bank Reconciliation','Source Control','Tally statement lines against supporting records; review unmatched items.','wallet','overview'],
+ sourcedocs:['Source Documents','Documents','Register supporting source files, coverage and review status.','file','overview'],
+ documentlibrary:['Document Library','Documents','SKU rules and approved product lists.','file','overview'],
+ 'balance-sheet':['Balance Sheet','Business Overview','Assets, liabilities and equity at period end.','file','overview'],
+ 'profit-and-loss':['Profit & Loss','Business Overview','Income, expenses and profit for the period.','trend','overview'],
+ 'cash-flow':['Cash Flow','Business Overview','Operating, investing and financing cash flows.','wallet','overview'],
+ 'financial-statements':['Financial Statements','Business Overview','Combined statements, equity and review notes.','file','overview'],
+ reports:['Reports','Business Overview','Internal financial reports and Gimbla comparisons.','file','control'],
+ notifications:['Notifications','Activity Centre','Review alerts and updates that need attention.','bell','control'],
+ tasks:['Tasks','Activity Centre','Actions, owners and due dates for the team.','check','overview'],
+ activity:['Activity Logs','Activity Centre','Review recorded changes across the workspace.','activity','control'],
  redlines:['Red Line Tags','Business Overview','Review profit, cost and stock exceptions.','alert','control'],
  workfiles:['Work Files','Work Files','Open a working file to enter and review your numbers.','briefcase','overview'],
  clients:['Client Job Files','Work Files','One working file per customer / order, with income and the full cost breakdown.','people','overview'],
@@ -65,15 +70,24 @@ export const FILES = {
  review:['Review & Month End','Review & Month End','Review the week, close the month and retain approved snapshots.','check','review']
 };
 export const GROUPS = [
- ['Business Overview','grid',['dashboard','reports','notifications','tasks','activity','redlines']],
+ ['Business Overview','grid',['dashboard','reports','balance-sheet','profit-and-loss','cash-flow','financial-statements','redlines']],
+ ['Activity Centre','activity',['notifications','tasks','activity']],
  ['Work Files','briefcase',['workfiles','clients','upcoming','payments','operating','income','expenses','equity','cash']],
- ['Forecast Control','trend',['management','salesforecast','profitloss','targets']],
- ['Source Control','file',['sources','accounts','running','bankreview','cashregister','sourcedocs','documentlibrary']],
+ ['Forecast Control','trend',['management','weeklycost','salesforecast','profitloss','targets']],
+ ['Source Control','file',['sources','accounts','running','bankreview','cashregister']],
+ ['Documents','file',['sourcedocs','documentlibrary']],
  ['Inventory Management','inventoryControl',['inventoryitems','purchaseandreceive','stockoverview','allocateanddispatch','supplierdirectory']],
  ['Sales Matrix','trend',['pricelist','gpcalculation','salestargets','commissions']],
  ['Inventory Control','inventoryControl',['inventory','supplieraccounts','pricelists','supplierdocs']],
  ['Review & Month End','check',['review']]
 ];
+const boardIds={'Business Overview':'overviewguide','Activity Centre':'activityguide','Forecast Control':'forecastguide','Source Control':'sources','Documents':'documentsguide','Inventory Management':'stockguide','Sales Matrix':'salesguide','Prepaid & Credit Inventory':'fundingguide'};
+export const sectionGroups=[...GROUPS,['Prepaid & Credit Inventory','file',['inventoryfunding','fundingsuppliers','valuation']]]
+ .filter(([label])=>Object.hasOwn(boardIds,label)).map(([label,symbol,ids])=>{
+   const guide=boardIds[label],files=ids.filter(id=>id!==guide&&(FILES[id][0]!==label||id==='inventoryfunding'));
+   if(!FILES[guide])FILES[guide]=['All Sections',label,'Team guide and section links.',symbol,'overview'];
+   return {label,symbol,guide,files};
+ });
 export function resolveRoute(hash) {
   const [raw,sub,section]=hash.replace(/^#/,'').split('/');
   let file=raw||'business';
@@ -85,6 +99,8 @@ export function resolveRoute(hash) {
   if(raw==='pricelist'&&sub==='sales-targets')file='salestargets';
   if(raw==='pricelist'&&sub==='commissions')file='commissions';
   if(!FILES[file])file='business';
+  if((file==='running'&&['fixed','variable','review','direct','operating'].includes(sub))||(file==='accounts'&&['direct','operating'].includes(sub)))
+    return {file,detail:[sub,section].filter(Boolean).join('/'),legacy:FILES[file][4]};
   if(file==='running'&&sub==='contractors'&&['operating','professionals'].includes(section))
     return {file,detail:'contractors/'+section,legacy:FILES.running[4]};
   if(file==='accounts'&&sub==='contractors'&&['operating','professionals'].includes(section))

@@ -22,7 +22,7 @@ export function updateExpenseChart(saved,chart){
 }
 export function updateExpenses(data,chart){
  data=applyRoster(data,chart);
- if(chart.chartRevision&&data.chartRevisionDay!==chart.chartRevision.day)data={...data,chartRevisionDay:chart.chartRevision.day,accountNumbers:chart.accountNumbers};
+ if(chart.chartRevision&&(data.chartRevisionDay!==chart.chartRevision.day||JSON.stringify(data.accountNumbers)!==JSON.stringify(chart.accountNumbers)))data={...data,chartRevisionDay:chart.chartRevision.day,accountNumbers:chart.accountNumbers};
  const update=chart.runTable;
  if(!update||data.runTable?.version===update.version)return data;
  const old=data.costs.filter(relevant);

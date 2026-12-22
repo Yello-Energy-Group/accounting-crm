@@ -1,0 +1,15 @@
+.team-guide{color:#412332;line-height:1.5;margin-bottom:24px}
+.team-guide .guide-purpose,.team-guide .guide-next{font-size:16px;margin:16px 0}
+.team-guide p strong{color:#751f3b;margin-right:10px}
+.team-guide .source-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin-bottom:16px}
+.team-guide .source-cards a{padding:14px;gap:4px}
+.team-guide h2{font-size:18px;color:#741f3b;margin:0 0 8px}
+.guide-flow,.guide-details section{background:white;border:1px solid #eadbe0;border-radius:9px;padding:16px 18px}
+.guide-flow ol,.guide-details{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;margin:0;padding:0}
+.guide-flow li{display:flex;align-items:baseline;gap:9px;counter-increment:guide}
+.guide-flow li:before{content:counter(guide);border-radius:50%;background:#741f3b;color:white;text-align:center;min-width:25px;line-height:25px;font-size:14px}
+.guide-flow a,.guide-next a{color:#741f3b;text-decoration:underline;text-underline-offset:3px}
+.guide-details{margin-top:14px}
+.guide-details section:last-child{background:#f8eef1}
+.guide-details p{margin:0;font-size:15px;color:#543f48}
+@media(max-width:1000px){.guide-flow ol,.guide-details{grid-auto-flow:row;gap:10px}}

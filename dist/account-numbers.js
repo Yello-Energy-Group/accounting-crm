@@ -25,8 +25,8 @@ const blocks=[
  [2100,'370-384','371 372 373 374 375 376 377'],
  [2200,'385-414','386 387 388 389 390 391 392'],
  [2300,'415-459','415 416 417 418 419 421 422 423'],
- [2400,'460-489',''],[2500,'490-509',''],[2600,'510-534',''],[2700,'535-569',''],
- [2800,'570-599',''],[2900,'600-619',''],[3000,'620-649',''],
+ [2400,'460-489','460 461 462 463 464 465'],[2500,'490-509','490 491 492 493'],[2600,'510-534','510 511 512 513'],[2700,'535-569','535 536 537 538 539 540 541 542 543 544 545 546 547 548 549 550'],
+ [2800,'570-599',''],[2900,'600-619','600'],[3000,'620-649','620'],
  [3100,'650-679','650 651 652 653 654 655 656'],
  [3200,'680-699','']
 ];
@@ -44,7 +44,7 @@ for(const [key,range] of Object.entries({'200-349':'1001–1800','250-269':'1101
 const retired=new Set(['253','350','352','420']);
 export function accountNo(key){
  if(key==null||key==='')return '';
- return String(key).split(/,\s*/).map(id=>numbers.get(id)??(retired.has(id)?'Retired':'Unmapped')).join(', ');
+ return String(key).split(/,\s*/).map(id=>numbers.get(id)??(retired.has(id)?'Retired':/^10\d{4}$/.test(id)&&Number(id)>100000&&Number(id)<=103300?String(Number(id)-100000):'Unmapped')).join(', ');
 }
 export const accountId=number=>ids.get(String(number));
 export function accountNote(note){
@@ -55,7 +55,7 @@ export function numberIndex(rows){
  for(const r of rows){
    if(r[6]!=='Entry')continue;
    const number=accountNo(r[1]);
-   if(!/^\d+$/.test(number)||index[number]||accountId(number)!==String(r[1]))throw Error('Check the number assigned to '+r[0]);
+   if(!/^\d+$/.test(number)||index[number]||(accountId(number)??String(100000+Number(number)))!==String(r[1]))throw Error('Check the number assigned to '+r[0]);
    index[number]=String(r[1]);
  }
  return index;

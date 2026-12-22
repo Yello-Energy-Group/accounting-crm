@@ -42,7 +42,7 @@ export function rateView(source,esc){
  <p>Rates effective ${esc(source.roofDate)}. ${roof.count} technicians × ${roof.days} days = ${roof.count*roof.days} technician-days per week. Rates exclude GST.</p>
  ${grid(['Technicians','Days / week','Team per day','Weekly total','Monthly average','Annual total'],
  '<tr class="reference-week">'+cells([roof.count,roof.days,cash(roof.daily),cash(roof.weekly),cash(roof.monthly),cash(roof.annual)])+'</tr>')}
- <p>Budgeted for 52 weeks. This cost stays fixed across all electrician job volumes.</p></section>`;
+ <p>Budgeted for 52 weeks. This is variable labour. Only days worked are paid. No work means $0.</p></section>`;
 }
 export function directContractors(accounts,esc){
  const groups=directGroups(accounts);
@@ -99,7 +99,7 @@ export function contractors(esc,folder='direct'){
  });
  return buttons(folder,false)+'<div id="contractor-mount"></div>';
 }
-async function loadRates(){
+export async function loadRates(){
      if(location.origin!=='http://127.0.0.1:4173')throw Error('Open the local preview to see the private rate card.');
      const response=await fetch('/local-contractors',{method:'POST',headers:{'X-Register':'contractors'},cache:'no-store'});
      if(!response.ok)throw Error('Private contractor rates unavailable. Check the local preview setup.');
