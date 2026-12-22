@@ -3,7 +3,7 @@ const key='accounting.crm.gst.v1';
 const labels={pending:'Pending',included:'Included in price',extra:'Added on top',none:'No GST'};
 const yesNo=v=>v==='included'?'Yes':v==='pending'?'Pending':'No';
 export function gstDefault(row,history){
- const event=history.filter(e=>(e.account===row[0]||row[9]&&e.account===row[9])&&(e.code===String(row[1])||
+ const event=history.filter(e=>(e.account===row[0]||row[12]?.aliases?.includes(e.account)||row[9]&&e.account===row[9])&&(e.code===String(row[1])||
    (row[3]==='Roofer technician'&&Number(e.code)+1===Number(row[1])))).at(-1);
  if(!event&&row[8]&&row[7]==='No')return 'none';
  if(!event&&row[5]==='Operating Cost'&&row[7])return row[7]==='Yes'?'included':'none';

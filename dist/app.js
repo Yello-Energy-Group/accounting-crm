@@ -5,7 +5,10 @@ import { seed, VERSION, money, preciseMoney, round, monthlyCost, calculateSalesT
 import { createInventoryWorkspace } from './inventory-ui.js';
 import { legacyProjection } from './inventory-domain.js';
 import { createPerformanceWorkspace } from './performance-ui.js';
-import { FILES, resolveRoute } from './shell-routes.js';
+import {reportShell,statementIds,bindReportPeriod} from './business-reports.js';
+import {sectionGuide} from './section-guide.js';
+import {weeklyView} from './weekly-view.js';
+import { FILES, resolveRoute, sectionGroups } from './shell-routes.js';
 import { createShell } from './shell-ui.js';
 import { createStructureShell } from './structure-ui.js';
 import {bindFront,renderFront,renderAccounts} from './front-register.js';
@@ -96,17 +99,7 @@ function navigate() {
   render();
 }
 function sourceSections(){
-  const cards=[
-    ['accounts','file','Account numbers, classifications and GST'],
-    ['running','briefcase','Budget, wages and contractor rates'],
-    ['bankreview','activity','Statement coverage and matching','Preview'],
-    ['cashregister','wallet','Cash in, cash out and balance checks','Planned'],
-    ['sourcedocs','check','Supporting files and review status','Preview'],
-    ['documentlibrary','box','Team guides and product references']
-  ];
-  return '<nav class="source-cards" aria-label="Source Control sections">'+cards.map(([id,symbol,info,status])=>
-    '<a href="#'+id+'"><span>'+icon(symbol)+(status?'<small>'+status+'</small>':'')+'</span><strong>'+FILES[id][0]+'</strong><span>'+info+'</span></a>').join('')+'</nav>'+
-    '<section class="section-group"><h2>Running Cost</h2>'+runningNavigation('',true)+'</section>'+
+  return     '<section class="section-group"><h2>Running Cost</h2>'+runningNavigation('',true)+'</section>'+
     '<section class="section-group"><h2>Chart of Accounts</h2>'+accountNav('',true)+'</section>';
 }
 function renderLibrary() {
@@ -145,22 +138,29 @@ function render() {
     `<a href="#${route}" ${route === shellFile ? 'aria-current="page"' : ''}>${label}</a>`).join('') : '';
   const running = shellFile==='running';
   const salesMatrix = file[1]==='Sales Matrix';
+  const section=sectionGroups.find(s=>s.guide===shellFile||s.files.includes(board?.id||shellFile)) ||
+    sectionGroups.find(s=>s.label===FILES[board?.id||shellFile][1]);
+  const isGuide=section?.guide===shellFile;
   const hero = title => '<header class="register-hero"><h1>'+escape(title)+'</h1>'+
-    (file[1]==='Source Control'&&shellFile!=='sources'?'<a class="all-sections" href="#sources">'+icon('grid')+'All sections</a>':'')+'</header>';
+    (section&&!isGuide?'<a class="all-sections" href="#'+section.guide+'">'+icon('grid')+'All Sections</a>':'')+'</header>';
   const purchaseDetail=shellFile==='purchaseandreceive'&&shellDetail;
   const purchaseTitle=purchaseDetail?inventoryUI.purchaseTitle(purchaseDetail):'';
-  $('#content').innerHTML = board
+  $('#content').innerHTML = isGuide ? hero(section.label+' · All Sections')+sectionGuide(shellFile,icon,escape)+(shellFile==='sources'?sourceSections():'')
+    : board
     ? hero(purchaseTitle||FILES[board.id][0]) + (board.views.length > 1&&!purchaseDetail ? `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` : '') + inventoryUI.render(view[2],purchaseDetail||'')
-    : shellFile==='sources' ? hero('Source Control')+sourceSections()
+    : ['dashboard','reports',...statementIds].includes(shellFile) ? hero(file[0])+reportShell(shellFile)
     : shellFile==='cashregister' ? hero(file[0])+'<section class="panel wage-panel"><h2>Cash Register · Planned</h2><p>Cash entry is not enabled. The planned register will track receipts, payments, supporting documents and the counted balance.</p><a href="#sources">Back to Source Control</a></section>'
-    : ['bankreview','sourcedocs'].includes(shellFile) ? hero(file[0])+structureUI.render(shellFile,shellDetail)
+    : ['weeklycost','bankreview'].includes(shellFile) ? hero(file[0])+'<section class="weekly" data-weekly>Loading weekly costs…</section>'+(shellFile==='bankreview'?structureUI.render(shellFile,shellDetail):'')
+    : shellFile==='sourcedocs' ? hero(file[0])+structureUI.render(shellFile,shellDetail)
     : running ? hero('Running Cost')+runningView(shellDetail,renderFront,escape,renderAccounts)
     : salesMatrix ? hero(file[0])+renderSalesMatrixBoard(shellFile)
     : shellFile==='accounts' ? hero('Chart of Accounts')+renderAccounts(shellDetail)
-    : shellFile==='documentlibrary' ? hero('Document Library')+renderLibrary() : '';
-  $('#breadcrumb-title').textContent = board ? (board.id==='inventoryfunding' ? FILES[board.id][0]+' / '+view[1] : 'Inventory Management / '+FILES[board.id][0]) : file[1] === file[0] ? file[0] : file[1] + ' / ' + file[0];
-  document.title = (purchaseTitle||file[0]) + ' · Accounting CRM';
-  $('.demo-badge').textContent = board || running || shellFile==='sources' || salesMatrix || shellFile==='accounts' || shellFile==='documentlibrary' ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
+    : shellFile==='documentlibrary' ? hero('Document Library')+renderLibrary() : hero(file[0])+structureUI.render(shellFile,shellDetail);
+  if(['weeklycost','bankreview'].includes(shellFile))weeklyView($('[data-weekly]'),shellFile);
+  if(statementIds.includes(shellFile))bindReportPeriod($('#content'),shellFile);
+  $('#breadcrumb-title').textContent = isGuide ? section.label+' / All Sections' : board ? (board.id==='inventoryfunding' ? FILES[board.id][0]+' / '+view[1] : 'Inventory Management / '+FILES[board.id][0]) : file[1] === file[0] ? file[0] : file[1] + ' / ' + file[0];
+  document.title = (isGuide?section.label+' · All Sections':purchaseTitle||file[0]) + ' · Accounting CRM';
+  $('.demo-badge').textContent = isGuide ? 'TEAM GUIDE' : ['weeklycost','bankreview'].includes(shellFile) ? 'LOCAL REVIEW' : board || running || shellFile==='sources' || salesMatrix || shellFile==='accounts' || shellFile==='documentlibrary' ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
 }
 // Retained working renderer; business data is not rendered during structure review.
 function renderWorkspace() {

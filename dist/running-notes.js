@@ -8,6 +8,18 @@ export const runningTabs = [
       'Keep Cut Cost under Forecast Control. Compare proposed savings with approved costs before changing the budget.']
   },
   {
+    id:'fixed',slug:'fixed',label:'Fixed Cost',
+    done:['Shows fixed commitments by head on the selected date. Loan payments are included as cash commitments.'],
+    pending:['Confirm which fixed contracts continue without jobs and check provisional wage amounts.'],
+    plans:['Review each commitment before using this estimate as a shutdown cash requirement.']
+  },
+  {
+    id:'variable',slug:'variable',label:'Variable Cost',
+    done:['Electricians are paid per job. Technicians are paid for days worked. No minimum, holiday, weather or leave payments are budgeted for these direct contractors.'],
+    pending:['Check the combined electrician budget against the rate card before replacing it.'],
+    plans:['Review variable commitments separately when modelling no work.']
+  },
+  {
     id: 'wages', slug: 'wages', label: 'Wages',
     done: ['The Wages layout is approved. Select a name to see salary history, increases and estimated take-home pay.',
       'Employee IDs use the wage account number. Use the same ID in both CRMs.',
@@ -22,8 +34,8 @@ export const runningTabs = [
     id: 'contractors', slug: 'contractors', label: 'Contractors',
     done: ['Use <a href="#accounts/contractors/direct">Chart of Accounts → Contractors → Direct Contractors</a> to match each invoice to the person who issued it.',
       'Use accounts 1101–1103 for electrician base charges, 1201–1203 for electrician extras, 1301–1303 for technician base charges and 1401–1403 for technician extras. Keep each invoice under one supplier. Former account 253 is retired. Management and sales contractors use Operating Cost. Commissions are separate. Professionals covers accountants, trades, lawyers, engineers and scissor lift hire.',
-      'Budget five days per week for each of the three technicians. Run Table rows 39–45 set the operating budget. The total in row 46 is a check only.'],
-    pending: ['Allocate professional fees when the supplier breakdown is available. Confirm the weekly job volume before changing Running Cost. The example is a planning estimate, not a payment amount.'],
+      'Budget five days per week for each of the three technicians. Pay only for days worked. Direct contractor pay is zero for no work, including rain, public holidays and leave. Run Table rows 39–45 set the operating budget. The total in row 46 is a check only.'],
+    pending: ['Allocate professional fees when the supplier breakdown is available. Select 6–15 jobs per week in Running Cost to preview the electrician budget. The example is a planning estimate, not a payment amount.'],
     plans: ['In Forecast Control, compare electrician invoices for the same period against the budget. Check job count, job mix and extras before adjusting rates. Count each invoice once.']
   },
   {
@@ -50,15 +62,17 @@ export const runningTabs = [
 
 export function runningNavigation(tab,overview=false) {
   const [view,slug]=tab.split('/');
-  const topic=runningTabs.find(t=>t.slug===slug)||runningTabs[1];
-  const active=runningTabs.find(t=>t.id===view)||topic;
+  const topic=runningTabs.find(t=>t.slug===slug)||runningTabs.find(t=>t.id==='wages');
+  const category=['direct','operating'].includes(view);
+  const active=runningTabs.find(t=>t.id===(category?'':view))||topic;
   const path=t=>'#running'+(t.id?'/'+t.id:'');
   const note=t=>'#running/notes/'+t.slug;
   const link=(url,label,selected)=>`<a href="${url}"${selected?' aria-current="page"':''}>${label}</a>`;
-  const nav='<nav class="section-buttons" aria-label="Running Cost views">'+
-    runningTabs.map(t=>link(path(t),t.label,!overview&&view===t.id)).join('')+
+  const nav='<nav class="section-buttons running-sections" aria-label="Running Cost views">'+
+    runningTabs.map(t=>link(path(t),t.label,!overview&&active===t&&view!=='notes')).join('')+
     link(note(active),'Important Notes',view==='notes')+'</nav>';
-  if(view!=='notes')return nav;
+  if(view!=='notes')return nav+(!overview&&['','direct','operating','fixed','variable','review'].includes(view)?
+    '<nav class="contractor-folders" aria-label="Running cost categories">'+link('#running','All costs',view==='')+link('#running/direct/all','Direct Cost',view==='direct')+link('#running/operating/all','Operating Cost',view==='operating')+'</nav>':'');
   return nav+`<article class="panel running-notes">
     <header><h2>Important Notes</h2><a href="${path(topic)}">Back to ${topic.label} →</a></header>
     <nav aria-label="Notes by tab">${runningTabs.map(t=>link(note(t),t.label,t===topic)).join('')}</nav>

@@ -1,3 +1,4 @@
+import {costBoard} from './cost-board.js';
 import {accountNo} from './account-numbers.js';
 import {warehouseView} from './warehouse.js';
 import {editingTabs,expenseEditor} from './cost-editor.js';
@@ -13,6 +14,8 @@ let showToday=false;
 const january='2027-01-05';
 export function runningView(tab,front,esc,accounts){
  let nav=runningNavigation(tab);
+ const [view,sub]=tab.split('/');
+ if(['fixed','variable','review','direct','operating'].includes(view))return nav+costBoard(view,sub,esc);
  if(tab==='editing'){
    const expenses=typeof location!=='undefined'&&location.hash?.split('/')[1]==='editing'&&location.hash.split('/')[2]!=='wages';
    if(location.hash==='#running/editing/gst')return nav+editingTabs(false,true)+accounts('gst-edit');

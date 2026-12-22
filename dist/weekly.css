@@ -1,0 +1,31 @@
+.weekly{color:#402331;line-height:1.45;min-width:0}
+.weekly :is(button,select,input){padding:9px 11px;border-radius:6px;border:1px solid #d8c6cd;font:inherit;background:white;color:#52182d;min-width:0;max-width:100%}
+.weekly button{font-weight:600;cursor:pointer;margin:3px 4px 3px 0}
+.weekly button:is(:hover,[aria-pressed=true],:not([data-do]),[data-do=Approved],[data-do=close]){background:#741f3b;color:white}
+.weekly label{display:grid;gap:4px;color:#694153;min-width:0;font-size:14px}
+.wc-flex,.wc-line,.weekly article{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.wc-flex label{flex:1 1 140px}.wc-flex input{width:100%}.wc-line{margin:10px 0}.wc-line label:first-child{flex:1 1 280px}
+.weekly :is(form,article,.wc-dates,.wc-scroll){border:1px solid #e9dce1;border-radius:9px;background:white;margin:14px 0;padding:16px}
+.weekly article{align-items:start;justify-content:space-between}
+.weekly .wc-dates{border-left:5px solid #741f3b;padding:12px 16px}
+.weekly p{margin:5px 0;color:#705964;font-size:14px}
+.weekly h3{font-size:17px;color:#741f3b;margin:16px 0 8px}
+.weekly form h3{margin-top:0}.weekly form>button{margin-top:10px}
+.weekly .wc-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin:12px 0}
+.wc-metrics div{background:white;border:1px solid #dec8d0;border-radius:8px;overflow:hidden;text-align:center}
+.wc-metrics span{display:block;background:#741f3b;color:white;padding:8px;font-size:13px}
+.wc-metrics strong{display:block;padding:11px;font-size:19px}
+.weekly .wc-scroll{overflow:auto;max-height:65vh;padding:0}
+.weekly table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+.weekly :is(th,td){text-align:right;padding:10px;border-bottom:1px solid #eee2e6;vertical-align:top}
+.weekly :is(th,td):first-child{text-align:left}
+.weekly th{position:sticky;top:0;color:#671635;background:#f6edf1}
+.weekly summary,.weekly a{cursor:pointer;color:#741f3b;font-weight:600}
+.weekly details p{white-space:normal;min-width:210px}
+.weekly [role=alert],.weekly .over{color:#a51e30;font-weight:600}.weekly [role=status],.weekly .under{color:#16704d;font-weight:600}
+.weekly>nav{display:flex;flex-direction:row;gap:7px;flex-wrap:wrap;padding:0}
+.weekly>nav button{flex:1 1 145px;width:auto;min-height:41px}
+.weekly .wc-toolbar label{flex:0 1 180px}
+.weekly button{width:auto}
+.weekly [role=alert]:not(:empty){padding:10px;background:#fff1ed}
+.weekly label input,.weekly label select{width:100%}

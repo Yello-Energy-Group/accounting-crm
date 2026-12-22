@@ -8,7 +8,7 @@ export function createShell({getState,icon,escape:esc,panel,performance,legacy})
     if(file==='profitmargin')return cards(['gross','final']);
     if(file==='supplieraccounts')return supplierAccounts();
     if(['clients','upcoming','payments','running','operating','income','expenses','equity','gross','final','tasks','pricelists','supplierdocs'].includes(file))return performance.file(file,detail);
-    if(file==='dashboard')return `<div class="dashboard-links">${cards(['clients','payments','gross','tasks'])}</div>`+legacy.dashboard();
+    if(file==='dashboard')return `<div class="dashboard-links">${cards(['clients','payments','gross','reports'])}</div>`+legacy.dashboard();
     if(file==='reports')return cards(['gross','final','running','operating'])+legacy.reports();
     return legacy[file]?.()||'';
   }
