@@ -300,3 +300,6 @@ Current data is explicitly sample data in browser localStorage. Preserve/migrate
 Test meaningful inventory invariants: FIFO, hold conversion, shortages, idempotent receipts/dispatch, serial duplicates, partial receipts, reorder maths, quick-issue allocation, stocktake changes and evidence validation. Check core flows in the browser, retain existing finance tests, and document material limitations. Do not add framework/dependency complexity without need.
 - Display CEC expiry dates with the full month name, such as 10 September 2027, at the same width as Record history fields.
 - Edit entry opens a searchable inventory picker. Select a product by name, SKU or model before opening its edit form.
+
+## Pricing independence
+Keep CRM pricing independent of Excel and Google Sheets. Workbooks are separate recovery copies only. Do not create live links, automatic imports, exports or synchronisation. Commercial combos use local commercial PV and C&I battery records. See docs/commercial-combos.md.

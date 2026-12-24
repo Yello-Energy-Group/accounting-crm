@@ -29,8 +29,8 @@ test('volume adjusts only installers and technician days including zero',()=>{
  const {add,report}=sequence();
  assert.equal(report().adjusted,null);
  add(work);
- assert.equal(report().standard,1760);assert.equal(report().adjusted,1900);
- add({...work,jobs:0,days:{c:0}});assert.equal(report().adjusted,300);
+ assert.equal(report().standard,2660);assert.equal(report().adjusted,2800);
+ add({...work,jobs:0,days:{c:0}});assert.equal(report().adjusted,1200);
 });
 test('one approval covers both allocations, late entry reopens, reversals retain evidence',()=>{
  const {add,report}=sequence();
@@ -70,4 +70,15 @@ test('review decisions survive restart and conflicting changes are refused',asyn
  assert.equal(result.code,200);
  handler=weeklyService(base);
  assert.equal(comparison(plan,(await post({action:'read'})).events,date).actual,1250);
+});
+
+test('ATO repayment contributes once to pending and approved cash totals',()=>{
+ const {add,report}=sequence();
+ add({...payment,splits:[{line:'e',amount:1250}]});
+ assert.equal(report().pending,1250);
+ assert.equal(report().actual,0);
+ add({week,action:'review',target:1,actor:'Vinita',decision:'Approved'});
+ assert.equal(report().pending,0);
+ assert.equal(report().actual,1250);
+ assert.equal(report().tax.actual,1250);
 });

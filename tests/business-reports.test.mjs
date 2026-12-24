@@ -2,12 +2,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {statementIds,reportShell,reportingDates} from '../dist/business-reports.js';
 import {FILES,GROUPS,resolveRoute} from '../dist/shell-routes.js';
-test('Business Overview links to four separate report previews',()=>{
+test('Reports keeps all four statements off the sidebar',()=>{
  const sidebar=GROUPS.find(g=>g[0]==='Business Overview')[2];
  assert.equal(statementIds.length,4);
  for(const id of statementIds){
    assert.equal(resolveRoute('#'+id).file,id);
-   assert.ok(sidebar.includes(id));
+   assert.ok(sidebar.includes('reports'));
+   assert.ok(!sidebar.includes(id));
    assert.equal(FILES[id][1],'Business Overview');
    assert.ok(reportShell('reports').includes('href="#'+id+'"'));
    assert.match(reportShell(id),/Gimbla/);

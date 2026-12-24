@@ -116,6 +116,36 @@ const skuRanges = new Map([
   ['Battery Accessories', [7001, 7003]], ['Inverter Accessories', [7501, 7510]]
 ]);
 export const skuCategories = [...skuRanges.keys()];
+
+// Private supplier quotes supplement the browser catalogue without creating receipts or stock.
+export async function loadPrivateInventory(warehouse){
+  if(location.origin!=='http://127.0.0.1:4173')return;
+  try{
+    const res=await fetch('/local-accounts',{method:'POST',headers:{'X-Register':'accounts'},cache:'no-store',signal:AbortSignal.timeout(3500)});
+    if(!res.ok)return;
+    const {inventoryPrices=[]}=await res.json();
+    const catalogue=warehouse.catalogueReview??=[];
+    const norm=x=>String(x||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+    for(const {row,code} of inventoryPrices){
+      const unquoted=row?.quoteStatus==='Not quoted'&&row.price===null;
+      if(!row?.model||!code?.sku||(!unquoted&&(!Number.isFinite(row.price)||row.price<=0)))continue;
+      const matches=x=>norm(x.model)===norm(row.model);
+      const product=warehouse.products.find(x=>x.id===code.sku||matches(x));
+      if(product&&!matches(product))continue;
+      const existing=catalogue.find(x=>x.sourceRef===row.sourceRef||matches(x));
+      if(existing&&!matches(existing))continue;
+      if(existing&&existing.sourceRef!==row.sourceRef)continue;
+      const locked=lockedItem(row.sourceRef);
+      if(locked&&locked.sku!==code.sku)continue;
+      source.codes[row.sourceRef]??=code;
+      if(!existing)catalogue.push({...row});
+      else if(!unquoted&&existing.price==null&&(!existing.supplier||existing.supplier===row.supplier)){
+        delete existing.quoteStatus;
+        Object.assign(existing,{price:row.price,supplier:row.supplier,series:existing.series||row.series,updated:row.updated,centsPerWatt:row.centsPerWatt});
+      }
+    }
+  }catch{ /* The browser catalogue remains available offline. */ }
+}
 export function assignedSku(warehouse, category, sourceRef) {
   const locked = lockedItem(sourceRef);
   if (locked) {
@@ -205,7 +235,7 @@ export function inventoryRows(w){
       search:[name,registerName(name),sku,code?.cec?.exactModel,row.model,item?.model,row.supplier,group].join(' '),
       values:[status,group,item?.model||row.model,counted?pos.onHand:'Pending stocktake',pos?.holds,pos?.sold,counted?pos.available:'Pending stocktake',row.series,row.size,phase?phase[1]+' phase':null,money(row.price),row.centsPerWatt===''||row.centsPerWatt==null?null:Number.isFinite(Number(row.centsPerWatt))?Number(Number(row.centsPerWatt).toFixed(4)):row.centsPerWatt,sku,null,null,date(created),date(updated),item?.unit,supplier,item ? (item.obsolete ? 'Dead' : 'Active') : null,code?.cec?.manufacturer,code?.cec?.exactModel||item?.model||row.model,code?.cec?.expiryDate,originalSupplier]};
   }
-  const result=w.products.map(p=>record(p,sources.get(p.catalogueSource)));
+  const result=w.products.map(p=>record(p,sources.get(p.catalogueSource)||sources.get("SKU Code:"+p.id)));
   const seen=new Set(w.products.flatMap(p=>[p.id,lockedItem(p.catalogueSource)?.sku]).filter(Boolean));
   for(const row of sources.values()){
     const sku=lockedItem(row.sourceRef)?.sku;

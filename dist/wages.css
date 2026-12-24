@@ -281,11 +281,9 @@
 .statement-shell .panel{padding:20px}
 .statement-shell h2{font-size:19px;color:#55122b;margin:0}
 .statement-shell p{margin:12px 0;color:#675760;line-height:1.55}
-.statement-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.statement-cards a{display:flex;flex-direction:column;gap:6px;color:#641633;background:white;border-radius:9px;padding:15px;text-decoration:none;border:1px solid #e1cfd6;border-top:3px solid #741f3b}
-.statement-cards a[aria-current]{background:#741f3b;color:white}
-.statement-cards small{font-size:14px;line-height:1.35}
-.statement-cards a:hover,.statement-links a:hover{box-shadow:0 0 0 1px #741f3b}
+.statement-links.report-tabs{margin:12px 0 18px}
+.report-tabs a[aria-current]{background:#741f3b;color:white}
+.statement-links a:hover{box-shadow:0 0 0 1px #741f3b}
 .statement-toolbar,.statement-links,.statement-pack a{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .statement-toolbar>div{margin-right:auto}
 .statement-toolbar strong{display:block;margin-top:6px;font-size:15px;color:#694351}
@@ -306,4 +304,3 @@
 .statement-pack>*{padding:15px;border-bottom:1px solid #e8dce0}
 .statement-pack span{margin-left:auto;font-size:14px;color:#77636d}
 .statement-pack summary{cursor:pointer;font-weight:600;color:#55122b}
-@media(max-width:960px){.statement-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}

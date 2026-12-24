@@ -1,3 +1,4 @@
+import {mountPV} from './pv-view.js';
 import {accountNav} from './account-register.js';
 import {runningNavigation} from './running-notes.js';
 import {runningView} from './wages.js';
@@ -5,13 +6,14 @@ import { seed, VERSION, money, preciseMoney, round, monthlyCost, calculateSalesT
 import { createInventoryWorkspace } from './inventory-ui.js';
 import { legacyProjection } from './inventory-domain.js';
 import { createPerformanceWorkspace } from './performance-ui.js';
-import {reportShell,statementIds,bindReportPeriod} from './business-reports.js';
+import {reportShell,reportIds,bindReportPeriod} from './business-reports.js';
 import {sectionGuide} from './section-guide.js';
+import {stcView} from './stc-view.js';
 import {weeklyView} from './weekly-view.js';
 import { FILES, resolveRoute, sectionGroups } from './shell-routes.js';
 import { createShell } from './shell-ui.js';
 import { createStructureShell } from './structure-ui.js';
-import {bindFront,renderFront,renderAccounts} from './front-register.js';
+import {loadPrivateInventory,bindFront,renderFront,renderAccounts} from './front-register.js';
 import {withApprovedSuppliers,INVENTORY_KEY,inventoryWorkspace} from './inventory-workspace.js';
 
 const $ = selector => document.querySelector(selector);
@@ -119,8 +121,10 @@ function renderLibrary() {
 }
 function renderSalesMatrixBoard(file) {
   switch (file) {
-    case 'gpcalculation':
-      return panel('Gross profit formula','', '<div class="panel-body"><p><strong>Gross profit</strong> = customer out-of-pocket price + STC and PRC rebates − direct costs, including the pricing commission allowance.</p><p><strong>GP %</strong> = gross profit ÷ customer out-of-pocket price × 100.</p></div>');
+    case 'stccalculator':return '<div class="stc" data-stc></div>';
+    case 'pricelist': return '<div class="pv-board" data-pv>Loading prices...</div>';
+    case 'pricelistworking': return '<div class="pv-board" data-pv>Loading calculations...</div>'+
+      '<details class="pv-install"><summary>Direct Cost - install</summary>'+renderFront('install-costs')+'</details>';
     case 'salestargets':
       return panel('Rep monthly targets','', '<p class="panel-body">The target measure and amount for each rep are pending confirmation.</p>');
     case 'commissions':
@@ -148,7 +152,7 @@ function render() {
   $('#content').innerHTML = isGuide ? hero(section.label+' · All Sections')+sectionGuide(shellFile,icon,escape)+(shellFile==='sources'?sourceSections():'')
     : board
     ? hero(purchaseTitle||FILES[board.id][0]) + (board.views.length > 1&&!purchaseDetail ? `<nav class="stock-board-tabs" aria-label="Inventory views">${tabs}</nav>` : '') + inventoryUI.render(view[2],purchaseDetail||'')
-    : ['dashboard','reports',...statementIds].includes(shellFile) ? hero(file[0])+reportShell(shellFile)
+    : ['dashboard','reports',...reportIds].includes(shellFile) ? hero(file[0])+reportShell(shellFile)
     : shellFile==='cashregister' ? hero(file[0])+'<section class="panel wage-panel"><h2>Cash Register · Planned</h2><p>Cash entry is not enabled. The planned register will track receipts, payments, supporting documents and the counted balance.</p><a href="#sources">Back to Source Control</a></section>'
     : ['weeklycost','bankreview'].includes(shellFile) ? hero(file[0])+'<section class="weekly" data-weekly>Loading weekly costs…</section>'+(shellFile==='bankreview'?structureUI.render(shellFile,shellDetail):'')
     : shellFile==='sourcedocs' ? hero(file[0])+structureUI.render(shellFile,shellDetail)
@@ -156,9 +160,11 @@ function render() {
     : salesMatrix ? hero(file[0])+renderSalesMatrixBoard(shellFile)
     : shellFile==='accounts' ? hero('Chart of Accounts')+renderAccounts(shellDetail)
     : shellFile==='documentlibrary' ? hero('Document Library')+renderLibrary() : hero(file[0])+structureUI.render(shellFile,shellDetail);
+  if($('[data-pv]'))mountPV($('[data-pv]'),shellFile==='pricelistworking',inventoryRoot.warehouse);
+  if(shellFile==='stccalculator'&&$('[data-stc]'))stcView($('[data-stc]'));
   if(['weeklycost','bankreview'].includes(shellFile))weeklyView($('[data-weekly]'),shellFile);
-  if(statementIds.includes(shellFile))bindReportPeriod($('#content'),shellFile);
-  $('#breadcrumb-title').textContent = isGuide ? section.label+' / All Sections' : board ? (board.id==='inventoryfunding' ? FILES[board.id][0]+' / '+view[1] : 'Inventory Management / '+FILES[board.id][0]) : file[1] === file[0] ? file[0] : file[1] + ' / ' + file[0];
+  if(reportIds.includes(shellFile))bindReportPeriod($('#content'),shellFile);
+  $('#breadcrumb-title').textContent = shellFile==='gp-report' ? 'Business Overview / Reports / GP Calculation' : isGuide ? section.label+' / All Sections' : board ? (board.id==='inventoryfunding' ? FILES[board.id][0]+' / '+view[1] : 'Inventory Management / '+FILES[board.id][0]) : file[1] === file[0] ? file[0] : file[1] + ' / ' + file[0];
   document.title = (isGuide?section.label+' · All Sections':purchaseTitle||file[0]) + ' · Accounting CRM';
   $('.demo-badge').textContent = isGuide ? 'TEAM GUIDE' : ['weeklycost','bankreview'].includes(shellFile) ? 'LOCAL REVIEW' : board || running || shellFile==='sources' || salesMatrix || shellFile==='accounts' || shellFile==='documentlibrary' ? 'BROWSER WORKSPACE' : 'STRUCTURE ONLY';
 }
@@ -429,6 +435,7 @@ const performanceUI=createPerformanceWorkspace({getState:()=>({...state,warehous
 const shellUI=createShell({getState:()=>state,icon,escape,panel,performance:performanceUI,legacy:{dashboard:overviewDashboard,reports,notifications,activity,redlines,targets,inventory,cash,review}});
 const structureUI=createStructureShell({icon,escape,render});
 bindFront(render,toast,modal);
+await loadPrivateInventory(inventoryRoot.warehouse);
 navigate();
 
 

@@ -1,0 +1,83 @@
+.rr-nav,.rr-line,.rr-line>div,.rr-cycle,.rr-form>div,.rr-tax{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rr-nav{border-bottom:1px solid #eadde1;gap:18px;margin-bottom:14px}
+.rr-nav a,.rr-line a{color:#562033;text-decoration:none;padding:8px 2px;font-weight:500}
+.rr-nav a[aria-current]{border-bottom:2px solid #741f3b;font-weight:650}
+#running-register{color:#390e1b;min-width:0;font-size:14px}
+.rr-line,.rr-tax{justify-content:space-between}
+#running-register button{cursor:pointer;color:#741f3b;background:white;border:1px solid #e6d6db;border-radius:5px;font:inherit;padding:7px 11px}
+#running-register button:is(:hover,[aria-pressed=true],[type=submit]){background:#741f3b;color:white}
+.rr-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:12px 0}
+#running-register .rr-cards button{padding:0;overflow:hidden;background:white;color:#390e1b;text-align:center;display:block}
+.rr-cards span,.rr-cards b{display:block}
+.rr-cards span{background:#741f3b;color:white;padding:9px 2px;font-weight:600}
+.rr-cards b{padding:11px 2px;font-size:clamp(16px,1.5vw,24px);font-variant-numeric:tabular-nums}
+.rr-cards button:is(:hover,[aria-pressed=true]) span{background:#390e1b}
+.rr-cards button[aria-pressed=true]{outline:1px solid #390e1b}
+.rr-form,.rr-panel,.rr-tax{border:1px solid #eadfe2;border-radius:8px;background:white;margin:12px 0;padding:14px}
+.rr-form{display:grid;grid-template-columns:1.4fr 1fr 1.5fr 1.2fr 1fr 1fr .75fr auto;gap:9px;align-items:end}
+.rr-form label,.rr-line label{font-weight:600;font-size:13px;min-width:0}
+.rr-form :is(select,input),.rr-line select{display:block;width:100%;height:34px;min-width:0;background:#fff;border:1px solid #ddcdd3;border-radius:5px;margin-top:5px;padding:4px 6px;color:#390e1b;font:400 14px Barlow,sans-serif}
+.rr-line select{display:inline-block;width:auto;margin:0 0 0 8px}
+#running-register h2{font-size:18px;margin:0;color:#741f3b}
+.rr-scroll{overflow:auto;margin-top:12px;border:1px solid #ecdee2;border-radius:6px;max-height:68vh}
+#running-register table{width:100%;min-width:760px;border-spacing:0;border-collapse:separate;table-layout:auto;font-size:14px;font-variant-numeric:tabular-nums}
+#running-register :is(td,th){padding:9px 12px;height:auto;white-space:nowrap;text-align:right;background:white;border:0;border-bottom:1px solid #f0e8eb;color:#390e1b}
+#running-register tr>:first-child{text-align:left;min-width:215px;position:sticky;left:0;z-index:1;border-right:1px solid #efeaeb}
+#running-register thead{position:sticky;top:0;z-index:3}
+#running-register thead th{background:#f6edf0;color:#741f3b}
+#running-register thead .rr-total :is(td,th){background:#390e1b;color:white;font-weight:600;z-index:2}
+#running-register thead tr>:first-child{z-index:3}
+#running-register :is(td,.rr-tax) button{border:0;padding:0;font-weight:500;background:none;color:#741f3b}
+#running-register :is(td,.rr-tax) button:hover{text-decoration:underline}
+#running-register tbody tr:hover td{background:#fcf6f8}
+#running-register p,.rr-muted{color:#765e66;margin:10px 0 0;font-size:13px}
+.rr-details{width:min(540px,92vw);max-height:85vh;margin:auto;padding:22px;border:0;border-radius:10px;color:#390e1b}
+.rr-details::backdrop{background:#23091266}
+.rr-details dl{display:grid;grid-template-columns:2fr 3fr}
+.rr-details :is(dt,dd){margin:0;border-bottom:1px solid #eee4e6;padding:7px 0}
+.rr-details dd{text-align:right;overflow-wrap:anywhere}
+@media(max-width:1450px){.rr-form{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){.rr-cards,.rr-form{grid-template-columns:repeat(2,minmax(0,1fr))}.rr-cards button:first-child{grid-column:1/-1}.rr-cards b{font-size:16px}.rr-nav{gap:8px}}
+.rr-rates summary{cursor:pointer;font-weight:600;color:#741f3b}
+#running-register .rr-rates tr>:first-child{white-space:normal;min-width:250px;position:static}
+#running-register .rr-rates tbody th{background:#f6edf0}
+#running-register thead th{font-weight:650}
+#running-register :is(.rr-overview,.rr-items) :is(td,th){padding:10px 9px;border-right:1px solid #f3ecee}
+#running-register :is(.rr-overview,.rr-items) thead .rr-total :is(td,th){border-color:#572436}
+#running-register :is(.rr-overview,.rr-items) tr>:first-child{min-width:160px;white-space:normal;width:24%}
+#running-register .rr-items tr>:first-child{width:22%}
+#running-register :is(.rr-overview,.rr-items) tr>:is(:nth-child(2),:nth-child(3)),#running-register .rr-items tr>:nth-child(4){text-align:center}
+#running-register :is(.rr-overview,.rr-items) tr>:nth-child(2){white-space:normal;max-width:120px;font-size:13px}
+#running-register :is(.rr-overview,.rr-items) tbody tr>:nth-child(2){color:#705964}
+#running-register tbody .rr-current{background:#fcf7f8;font-weight:600}
+#running-register tbody td button{font-weight:550;text-align:left;white-space:normal}
+#running-register .rr-flag{display:inline-block;background:#fce9e8;color:#a12b22;padding:2px 6px;font-size:12px;font-weight:600;margin-left:8px;border-radius:4px}
+#running-register .rr-pending,#running-register .rr-pending button{color:#a52621;font-weight:600}
+#running-register .rr-pending button{font:inherit;border:0;text-decoration:underline;padding:0;background:none}
+#running-register .rr-muted td{background:#faf8f9;color:#786970}
+.rr-foot{display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;color:#725a63;font-size:13px;margin-top:12px}
+.rr-foot span:last-child{margin-left:auto}
+#running-register .rr-items tbody td[colspan]{text-align:center}
+#running-register :is(.rr-overview,.rr-items) thead tr:first-child th:first-child{background:#f6edf0}
+@media(max-width:1260px){#running-register :is(.rr-overview,.rr-items) :is(td,th){padding:9px 5px;font-size:13px}}
+
+
+#running-register .rr-confirm{width:min(430px,92vw)}
+#running-register .rr-confirm p{font-size:15px;line-height:1.5}
+#running-register .rr-confirm .rr-line{margin-top:20px;justify-content:flex-end}
+#running-register .rr-confirm .rr-apply{background:#741f3b;color:white}
+#running-register .rr-confirm .rr-apply:hover{background:#390e1b}
+
+#running-register .rr-overview tr>:first-child{width:17%;min-width:145px}
+#running-register .rr-overview tr>:is(:nth-child(4),:nth-child(5)){text-align:center}
+#running-register .rr-overview tbody tr>:is(:nth-child(4),:nth-child(5)){font-size:13px;color:#68505a}
+#running-register .rr-overview table{min-width:920px}
+#running-register .rr-overview tbody tr>:nth-child(2){overflow-wrap:anywhere}
+
+#rr-edit-heads{display:flex;flex-wrap:wrap;gap:6px;padding:12px;border-radius:8px;background:white;border:1px solid #eadfe2;margin-bottom:14px}
+#rr-edit-heads a{padding:8px 12px;font-size:14px;font-weight:550;color:#741f3b;border:1px solid #eadde1;border-radius:5px;text-decoration:none}
+#rr-edit-heads a:hover{background:#f6edf0}
+#rr-edit-heads a[aria-current]{background:#741f3b;color:white;border-color:#741f3b}
+
+#running-register :is(.rr-overview,.rr-items) table tr>:is(th,td),
+#running-register :is(.rr-overview,.rr-items) tbody td button{text-align:center;vertical-align:middle}

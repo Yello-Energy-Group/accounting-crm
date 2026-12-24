@@ -1,3 +1,4 @@
+import {planRows} from './running-totals.js';
 import {linkWages,wageSource,prepareInputs} from './running-inputs.js';
 import {currentChart} from './chart-changes.js';
 import {updateExpenses,datedExpenses} from './run-table.js';
@@ -9,8 +10,13 @@ export const localDay=(at=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone
 export function validDay(value){
  return /^\d{4}-\d\d-\d\d$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
 }
-export function budgetAt(data,day,staff=wageSource()){
+export function budgetAt(data,day,staff=wageSource(),includeStandby=false){
  if(!validDay(day))throw Error('Choose a valid budget date.');
+ if(data.runningPlan&&day>=data.runningPlan.effective){
+   const linked=linkWages(data.costs,day,staff);
+   const rows=planRows(data,day,linked===data.costs?null:linked.filter(r=>r.linkedWage));
+   return includeStandby?rows:rows.filter(r=>r.status!=='Standby Mode');
+ }
  data=datedExpenses(data,day);
  const rows=new Map(data.costs.map(c=>[c.ref,c]));
  if(rows.size!==data.costs.length)throw Error('Duplicate expense references. Review the source register.');
@@ -52,7 +58,11 @@ export function expenseAccounts(accounts){
    if(codes.length>1&&codes.every(code=>options.some(a=>a.code===code&&a.head===head&&a.category===category)))
      options.unshift({name:name+' (combined)',head,category,code:codes.join(', '),poolName:name});
  }
- return options;
+ return options.map(o=>{
+   const posting=o.postingHead||({'Electrician base budget':directHeads[0],'Electrician extras budget':directHeads[1],'Roofer budget':directHeads[2],'Technician extras budget':directHeads[3]})[o.poolName];
+   const sourceHead=o.head==='Contractors'?({'Operating Cost':'Contractor - Yello Staff','Professionals':'Contractor - Professional','Direct Technician Cost':'Contractor Direct - Technician'})[posting]||posting||o.head:({'Bank Fees':'Bank Fee',Softwares:'Software'})[o.head]||o.head;
+   return {...o,sourceHead};
+ });
 }
 // Existing installation and rep totals cover multiple people, even before codes are confirmed.
 function pool(row){
@@ -80,19 +90,22 @@ export function buildEvent(data,input,now=new Date()){
  if(!reason||!['Vick','Admin'].includes(reviewer))throw Error('Enter the reason and select who is confirming.');
  const prior=(data.costChanges||[]).filter(x=>x.ref===ref).at(-1);
  if(prior&&effective<=prior.effective)throw Error('Choose a date after the last change on '+prior.effective+'.');
- const rows=budgetAt(data,effective);
+ const rows=budgetAt(data,effective,undefined,true);
  const before=rows.find(r=>r.ref===ref)||null;
  if(action==='Add'?(prior||before||data.costs.some(c=>c.ref===ref)):!before)throw Error('Check the selected expense and effective date.');
  if(before?.head==='Wages')throw Error('Use the Wages editor.');
  const approved=now.toISOString();
  let after=null;
  if(action!=='Deactivate'){
-   const account=expenseAccounts(data.accounts).find(a=>a.code===code);
+   const unlinked=code==='budget-only'&&before?.sourceCell&&!before.code&&data.runningPlan?.items.some(r=>r.ref===ref&&!r.code);
+   const account=unlinked?{head:before.head,category:before.category,postingHead:before.contractorGroup}:expenseAccounts(data.accounts).find(a=>a.code===code);
+   if(unlinked&&(input.name?.trim()!==before.name||input.costType!==before.costType))throw Error('Link a numbered account before changing the name or type.');
+   if(before?.sourceHead&&account?.sourceHead&&before.sourceHead!==account.sourceHead)throw Error('Choose an account in the same Run Table head.');
    if(input.costType&&!['Fixed','Variable'].includes(input.costType))throw Error('Choose a valid cost behaviour.');
    const scoped=account?.head==='Contractors'&&account.category==='Direct Cost';
    if(scoped&&input.costType==='Fixed')throw Error('Direct contractors are paid only for work completed. Choose Variable.');
    if(!account)throw Error('Select a numbered expense entry from the chart.');
-   if(!allowedAccount(before,account))throw Error('Select an account in the same cost category. Review unmapped categories first.');
+   if(!unlinked&&!allowedAccount(before,account))throw Error('Select an account in the same cost category. Review unmapped categories first.');
    const name=input.name?.trim();
    if(!name||!Object.hasOwn(periods,frequency)||!/^\d+(\.\d{1,2})?$/.test(input.amount))throw Error('Check the expense name, frequency and dollar amount.');
    const cents=Math.round(Number(input.amount)*100)*periods[frequency];
@@ -109,12 +122,12 @@ export function buildEvent(data,input,now=new Date()){
      if(occupied==='rep')return account.head==='Commissions';
      return Boolean((pool(r)||code.includes(', '))&&occupied.split(', ').some(n=>code.split(', ').includes(n)));
    };
-   if(rows.some(overlap)||(data.costChanges||[]).some(e=>e.effective>effective&&overlap(e.after)))throw Error('This account overlaps a combined budget. Check for double counting.');
+   if(!unlinked&&(rows.some(overlap)||(data.costChanges||[]).some(e=>e.effective>effective&&overlap(e.after))))throw Error('This account overlaps a combined budget. Check for double counting.');
    const duplicate=r=>r&&r.ref!==ref&&r.name.trim().toLowerCase()===name.toLowerCase()&&(!r.code||r.code===code);
-   if(rows.some(duplicate)||(data.costChanges||[]).some(e=>e.effective>effective&&duplicate(e.after)))throw Error('An expense with this name already exists. Check for double counting.');
-   after={...before,ref,name,code,costType:scoped?'Variable':input.costType||before?.costType||'',...(scoped||input.costType&&['Fixed','Variable'].includes(before?.backend)?{backend:scoped?'Variable':input.costType}:{}),contractorGroup:account.head==='Contractors'?(account.category==='Direct Cost'?'Direct Cost':account.postingHead):undefined,head:account.head,category:account.category,frequency,annual,
+   if(!unlinked&&(rows.some(duplicate)||(data.costChanges||[]).some(e=>e.effective>effective&&duplicate(e.after))))throw Error('An expense with this name already exists. Check for double counting.');
+   after={...before,...(!before&&data.runningPlan?{sourceHead:account.sourceHead}:{}),ref,name,code:unlinked?before.code:code,costType:scoped?'Variable':input.costType||before?.costType||'',...(scoped||input.costType&&['Fixed','Variable'].includes(before?.backend)?{backend:scoped?'Variable':input.costType}:{}),contractorGroup:account.head==='Contractors'?(account.category==='Direct Cost'?'Direct Cost':account.postingHead):undefined,head:account.head,category:account.category,frequency,annual,
       monthly:Math.round(cents/12)/100,weekly:Math.round(cents/52)/100,
-      basis:input.basis||before?.basis||'Estimate',status:'Confirmed',effective,approvedDate:approved,updated:approved,created:before?before.created:approved};
+      basis:input.basis||before?.basis||'Estimate',status:before?.status==='Standby Mode'?'Standby Mode':data.runningPlan&&effective>=data.runningPlan.effective?'Active':'Confirmed',effective,approvedDate:approved,updated:approved,created:before?before.created:approved};
    if(before&&['name','annual','frequency','code','costType','basis','category','head'].every(k=>before[k]===after[k]))throw Error('Change a field before reviewing.');
  }
  return {action,ref,effective,before,after,reason,reviewer,approved};
@@ -146,13 +159,13 @@ export async function loadBudget(){
        localStorage.setItem(financeKey,JSON.stringify(merged));
      }else baseline=merged;
    }
-   return merged;
+   return chart.runningPlan?{...merged,runningPlan:chart.runningPlan}:merged;
  }
  const legacy=JSON.parse(localStorage.getItem(legacyKey)||'null');
  const costs=legacy?.costs?.length?legacy.costs:chart.baselineCosts;
  if(!costs?.length)throw Error('Load the finance register to see Running Cost.');
  baseline=updateExpenses({format:'accounting-finance-v1',accounts,costs},chart);
- return baseline;
+ return chart.runningPlan?{...baseline,runningPlan:chart.runningPlan}:baseline;
 }
 export function saveChange(data,original,event){
  if(localStorage.getItem(financeKey)!==original)throw Error('The register changed. Reload and review again.');
