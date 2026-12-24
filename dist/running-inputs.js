@@ -27,7 +27,7 @@ export function linkWages(lines,day,staff){
    return {ref:'wage-'+r.wageAccount,name:r.name,head:'Wages',code:r.wageAccount,linkedWage:true,
     category:r.category,costType:r.type,backend:r.type,frequency:'Annual',status:r.provisional?'Provisional':r.status,
     basis:'Base + employer super + fuel',effective:pay.last?.day||r.joined,created:r.created,updated:r.updated,
-    ...periods(amounts(pay).total)};
+    gross:pay.base,superPay:amounts(pay).superPay,fuel:pay.fuel,contract:r.contract,startDate:r.joined,startingAnnualRate:r.joining,...periods(amounts(pay).total)};
  });
  return wages.every(r=>Number.isFinite(r.annual))?[...lines.filter(r=>!legacy(r)),...wages]:lines;
 }

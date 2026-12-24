@@ -1,0 +1,43 @@
+.stc{color:#390e1b;font-size:15px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.stc [hidden]{display:none}
+.stc nav,.stc-controls,.stc section,.stc aside,.stc details{border:1px solid #e5d8dd;border-radius:8px;background:white;padding:18px}
+.stc nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:5px}
+.stc label,.stc legend{display:block;font-weight:550;font-size:14px}
+.stc :is(input,select,button){width:100%;min-width:0;height:40px;color:#390e1b;background:white;border:1px solid #dfccd4;border-radius:5px;padding:6px 10px;font:inherit;margin-top:6px}
+.stc button{width:auto;cursor:pointer;padding-inline:20px;font-weight:600}
+.stc nav button{border:0;margin:0;color:#741f3b}
+.stc button:hover{background:#f6edf0}
+.stc nav button[aria-pressed=true]{background:#741f3b;color:white}
+.stc select:disabled{color:#563944;background:#f5eff1;opacity:1}
+.stc-controls{display:grid;grid-template-columns:1fr 1.4fr 1.4fr auto;align-items:end;gap:16px}
+.stc-pair,.stc-changes{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap}
+.stc .stc-pair section{flex:1 1 355px;display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+.stc .stc-date{position:relative}
+.stc .stc-date [data-au]{padding-right:44px;font-variant-numeric:tabular-nums}
+.stc .stc-date input[type=date]{position:absolute;bottom:0;left:0;opacity:0;pointer-events:none}
+.stc .stc-date button{position:absolute;right:2px;bottom:2px;width:38px;height:36px;display:grid;place-items:center;padding:0;color:#741f3b;border:0}
+.stc .stc-date [aria-invalid=true]:not(:focus){border-color:#aa2835}
+.stc .stc-pair :is(h2,.stc-date){grid-column:1/-1}
+.stc h2,.stc summary,.stc a{color:#741f3b}
+.stc h2{font-size:18px;margin:0;display:flex;gap:10px;justify-content:space-between;align-items:center}
+.stc h2 span{background:#f6edf0;border-radius:4px;font-size:13px;padding:4px 9px}
+.stc summary{cursor:pointer;font-weight:600}
+.stc footer,.stc small{color:#745766;font-size:14px}
+.stc .stc-scroll{overflow:auto;margin-top:12px}
+.stc table{width:100%;min-width:580px;font-variant-numeric:tabular-nums}
+.stc table :is(td,th){white-space:normal;text-align:left;padding:10px;font-size:14px}
+.stc table tr>:nth-last-child(-n+2){text-align:right;white-space:nowrap}
+.stc table tbody tr:first-child td{color:white;background:#390e1b;font-weight:650}
+.stc table tbody tr:nth-child(n+4) td{background:#fff4df;color:#52350c}
+.stc table tbody tr:nth-child(5) td{font-weight:700}
+.stc p{margin:8px 0;line-height:1.45}
+.stc .stc-changes p{flex:1 1 290px;margin:0 0 12px}
+.stc .stc-changes strong{display:block;color:#741f3b}
+.stc aside h2 span{background:#fff0d7;color:#784506}
+.stc-timeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:8px;margin:10px 0 14px}
+.stc-timeline div{text-align:center;background:#faf5f7;border-radius:6px;padding:10px}
+.stc-timeline b{display:block;font-size:18px;color:#741f3b;margin:4px 0}
+@media(max-width:930px){.stc-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.stc nav button{padding:4px;height:auto;min-height:42px}}
+@media(max-width:540px){.stc-controls,.stc .stc-pair section{grid-template-columns:minmax(0,1fr)}}
+
+#content > .register-hero:has(+ [data-stc]){background:#c41032;color:#fff}

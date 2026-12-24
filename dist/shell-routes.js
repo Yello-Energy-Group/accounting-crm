@@ -42,8 +42,10 @@ export const FILES = {
  upcoming:['Upcoming Clients','Work Files','Plan upcoming installations and update readiness.','calendar','overview'],
  payments:['Client Payments','Work Files','Search clients, track payment methods and follow up outstanding amounts.','wallet','overview'],
  running:['Running Cost','Source Control','Compare recurring cost commitments with recorded actuals.','briefcase','running'],
- pricelist:['Pricelist','Sales Matrix','Review the direct costs that feed installation pricing.','file','running'],
- gpcalculation:['GP Calculation','Sales Matrix','Review the gross profit calculation for sales pricing.','pie','overview'],
+ stccalculator:['STC Calculator','Sales Matrix','Estimate solar and battery certificates for internal pricing.','file','overview'],
+ pricelist:['Pricelist','Sales Matrix','View Full, Rep and Low prices by category, brand and system size.','file','running'],
+ 'gp-report':['GP Calculation','Business Overview','Gross profit from verified income and direct costs.','file','overview'],
+ pricelistworking:['Pricelist Working','Sales Matrix','Review PV and battery costs, rates, commissions and gross profit.','pie','overview'],
  salestargets:['Sales Targets','Sales Matrix','Review monthly sales targets for reps.','target','targets'],
  commissions:['Commissions','Sales Matrix','Review rep commission rules.','wallet','overview'],
  operating:['Operating Cost','Work Files','Compare actual and projected overheads, including prepaid coverage.','pie','overview'],
@@ -70,14 +72,14 @@ export const FILES = {
  review:['Review & Month End','Review & Month End','Review the week, close the month and retain approved snapshots.','check','review']
 };
 export const GROUPS = [
- ['Business Overview','grid',['dashboard','reports','balance-sheet','profit-and-loss','cash-flow','financial-statements','redlines']],
+ ['Business Overview','grid',['dashboard','reports','redlines']],
  ['Activity Centre','activity',['notifications','tasks','activity']],
  ['Work Files','briefcase',['workfiles','clients','upcoming','payments','operating','income','expenses','equity','cash']],
  ['Forecast Control','trend',['management','weeklycost','salesforecast','profitloss','targets']],
  ['Source Control','file',['sources','accounts','running','bankreview','cashregister']],
  ['Documents','file',['sourcedocs','documentlibrary']],
  ['Inventory Management','inventoryControl',['inventoryitems','purchaseandreceive','stockoverview','allocateanddispatch','supplierdirectory']],
- ['Sales Matrix','trend',['pricelist','gpcalculation','salestargets','commissions']],
+ ['Sales Matrix','trend',['pricelist','pricelistworking','stccalculator','salestargets','commissions']],
  ['Inventory Control','inventoryControl',['inventory','supplieraccounts','pricelists','supplierdocs']],
  ['Review & Month End','check',['review']]
 ];
@@ -95,6 +97,7 @@ export function resolveRoute(hash) {
   if(raw==='profitmargin')file='management';
   if(raw==='overview')file=({profit:'gross',money:'income',chasing:'payments',income:'dashboard',sources:'reports'})[sub]||'business';
   if(raw==='control')file=({activity:'activity',notifications:'notifications',redlines:'redlines'})[sub]||'reports';
+  if(raw==='gpcalculation')file='pricelistworking';
   if(raw==='salesmatrix')file='pricelist';
   if(raw==='pricelist'&&sub==='sales-targets')file='salestargets';
   if(raw==='pricelist'&&sub==='commissions')file='commissions';

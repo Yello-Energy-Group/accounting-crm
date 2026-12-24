@@ -1,4 +1,5 @@
 import {FILES, sectionGroups} from './shell-routes.js';
+import {reportIds} from './business-reports.js';
 
 // This renderer deliberately receives no business state and does not write storage.
 export function createStructureShell({icon,escape:esc,render}) {
@@ -10,6 +11,8 @@ export function createStructureShell({icon,escape:esc,render}) {
   const compare=()=>`<div class="structure-comparison" aria-label="Comparison layout"><span>Estimated</span><span>Actual</span><span>Difference</span></div>`;
   function tabs(file,labels){const selected=selection[file]||labels[0];return `<div class="structure-tabs" role="tablist" aria-label="${FILES[file][0]} views">${labels.map(label=>`<button type="button" role="tab" aria-selected="${selected===label}" class="${selected===label?'active':''}" data-structure-file="${file}" data-structure-tab="${label}">${label}</button>`).join('')}</div>`;}
   function navigation(file) {
+    if(reportIds.includes(file))file='reports';
+
     return sectionGroups.map(({label,symbol,guide,files})=>{
       const active = guide===file || files.includes(file) || FILES[file][1]===label;
       const links = [guide,...files].map(id=>{

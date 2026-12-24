@@ -1,10 +1,31 @@
 import {accountNo} from './account-numbers.js';
-import {directHeads} from './contractor-accounts.js';
+import {label as headName} from './running-totals.js';
 import {allowedAccount,budgetAt,buildEvent,expenseAccounts,financeKey,loadBudget,localDay,periods,saveChange} from './cost-domain.js';
 const cash=n=>Number.isFinite(n)?n.toLocaleString('en-AU',{style:'currency',currency:'AUD'}):'—';
 const button=(id,label,primary=false)=>'<button type="button" class="button '+(primary?'primary':'secondary')+'" data-budget="'+id+'">'+label+'</button>';
+const routeFor=head=>'#running/editing/head/'+encodeURIComponent(head);
+function selectedHead(heads){
+ return heads.find(h=>routeFor(h)===location.hash)||'';
+}
+function fillHeads(data){
+ const nav=document.getElementById('rr-edit-heads');
+ if(!nav)return;
+ const rows=budgetAt(data,'9999-12-31',undefined,true);
+ const heads=[...new Set([...rows,...(data.runningPlan?.items||[])].map(headName))].filter(h=>h!=='Wages').sort((a,b)=>a.localeCompare(b));
+ const links=[['All expenses','#running/editing'],...heads.map(h=>[h,routeFor(h)]),['Wages','#running/editing/wages'],['GST','#running/editing/gst']];
+ nav.replaceChildren(...links.map(([title,href])=>{
+   const a=document.createElement('a');
+   a.setAttribute('href',href);
+   a.textContent=title;
+   if(location.hash===href)a.setAttribute('aria-current','page');
+   return a;
+ }));
+}
 export function editingTabs(expenses,gst=false){
- return '<nav class="section-buttons secondary-sections" aria-label="Editing sections"><a href="#running/editing" '+(expenses?'aria-current="page"':'')+'>Expenses</a><a href="#running/editing/wages" '+(!expenses&&!gst?'aria-current="page"':'')+'>Wages</a><a href="#running/editing/gst" '+(gst?'aria-current="page"':'')+'>GST</a></nav>';
+ if(!expenses&&typeof document!=='undefined')queueMicrotask(async()=>{
+   try{fillHeads(await loadBudget())}catch{/* Keep the basic links available without a local register. */}
+ });
+ return '<nav id="rr-edit-heads" aria-label="Editing sections"><a href="#running/editing">All expenses</a><a href="#running/editing/wages">Wages</a><a href="#running/editing/gst">GST</a></nav>';
 }
 export function expenseEditor(esc){
  const root=document.createElement('div');
@@ -14,13 +35,17 @@ export function expenseEditor(esc){
    document.getElementById('expense-mount')?.replaceWith(root);
    try{
      const data=await loadBudget();
+     fillHeads(data);
      const original=localStorage.getItem(financeKey);
      const options=expenseAccounts(data.accounts);
-     const events=data.costChanges||[],today=localDay();
-     const rows=budgetAt(data,'9999-12-31').filter(c=>c.head!=='Wages');
-     const contractorHeads=[...directHeads,'Operating Cost','Professionals'];
-     const groups=[...new Set([...rows.map(r=>r.head),...options.map(o=>o.head),...contractorHeads.filter(h=>options.some(o=>o.postingHead===h))].filter(Boolean))].sort();
-     let group='',action='Edit',ref='',draft,stage=0;
+     const today=data.runningPlan?.effective>localDay()?data.runningPlan.effective:localDay();
+     const rows=budgetAt(data,'9999-12-31',undefined,true).filter(c=>c.head!=='Wages');
+     const groups=[...new Set([...rows,...(data.runningPlan?.items||[])].map(headName))].filter(h=>h!=='Wages').sort();
+     const group=selectedHead(groups);
+     if(!group&&location.hash.startsWith('#running/editing/head/'))throw Error('Choose an available account head.');
+     const events=(data.costChanges||[]).filter(x=>!group||[x.before,x.after].some(r=>r&&headName(r)===group));
+     const list=rows.filter(r=>!group||headName(r)===group);
+     let action=list.length?'Edit':'Add',ref='',draft,stage=0;
      const opt=(value,label,chosen)=>'<option value="'+esc(value)+'" '+(chosen===value?'selected':'')+'>'+esc(label)+'</option>';
      const choices=(values,chosen)=>values.map(v=>opt(v,v,chosen)).join('');
      const label=(title,control)=>'<label>'+title+control+'</label>';
@@ -33,20 +58,20 @@ export function expenseEditor(esc){
      const cancel=button('cancel','Cancel');
      function form(){
        const add=action==='Add',stop=action==='Deactivate';
-       const specific=contractorHeads.includes(group);
-       const list=rows.filter(r=>!group||r.head===group||r.contractorGroup===group||(specific&&options.some(o=>o.postingHead===group&&o.code===r.code))).sort((a,b)=>Number(options.some(o=>o.head===b.head&&o.category===b.category))-Number(options.some(o=>o.head===a.head&&o.category===a.category)));
        const row=list.find(r=>r.ref===ref)||list[0];
        ref=add?'':row?.ref||'';
-       const codes=options.filter(o=>(!specific||o.postingHead===group)&&(add?(!group||specific||o.head===group):allowedAccount(row,o)));
+       const codes=options.filter(o=>add?(!group||headName(o)===group):allowedAccount(row,o)&&(!group||headName(o)===group));
+       const unlinked=!add&&row?.sourceCell&&!row.code;
+       if(unlinked)codes.unshift({code:'budget-only',name:'Keep unlinked budget',category:row.category});
        const frequency=row?.frequency==='Fornightly'?'Fortnightly':row?.frequency;
        const freq=!add&&Object.hasOwn(periods,frequency)&&Number.isInteger(Math.round(row?.annual*100)/periods[frequency])?frequency:'Yearly';
        const amount=!add&&Number.isFinite(row?.annual)?(row.annual/periods[freq]).toFixed(2):'';
        const fields=label('Action',select('action',choices(['Add','Edit','Schedule increase','Deactivate'],action)))+
-         label('Account head','<select name="group">'+opt('','All heads',group)+choices(groups,group)+'</select>')+
-         (add?'':label('Expense',select('ref',list.map(r=>opt(r.ref,r.name+' · '+cash(r.annual)+'/yr',ref)).join(''))));
+
+         (add?'':label('Expense',select('ref',list.map(r=>opt(r.ref,r.name+(r.sourceCell?' · '+r.sourceCell:'')+' · '+cash(r.annual)+'/yr',ref)).join(''))));
        const missing=!add&&!row||!stop&&!codes.length;
        const details=missing?'':(stop?'':label('Expense name','<input required name="name" maxlength="140" value="'+esc(add?'':row.name)+'">')+
-         label('Chart account',select('code',opt('','Choose a numbered account','')+codes.map(o=>opt(o.code,accountNo(o.code)+' · '+o.name+' · '+o.category,add?'':row.code)).join('')))+
+         label('Chart account',select('code',opt('','Choose a numbered account','')+codes.map(o=>opt(o.code,(o.code==='budget-only'?'Unlinked':accountNo(o.code))+' · '+o.name+' · '+o.category,add?'':unlinked?'budget-only':row.code)).join('')))+
          label('Cost behaviour',select('costType',opt('','Choose fixed or variable','')+choices(['Fixed','Variable'],add?'':row.costType)))+
          label('Amount per payment (AUD)','<input required type="number" min="0.01" step="0.01" name="amount" value="'+amount+'">')+
          label('Frequency',select('frequency',choices(Object.keys(periods),freq)))+
@@ -54,16 +79,23 @@ export function expenseEditor(esc){
          label('Effective date','<input required type="date" name="effective" value="'+(action==='Schedule increase'?'':today)+'">')+
          label('Reason','<input required name="reason" maxlength="300">')+
          label('Confirmed by',select('reviewer',opt('','Choose reviewer','')+choices(['Vick','Admin'])));
-       return '<h2>Change an expense</h2><p>Choose the matching account. Combined budgets list all covered codes. Post invoices to individual accounts. Its classification sets the cost category. Enter a payment amount for the selected frequency. Weekly × 52, fortnightly × 26, monthly × 12.</p>'+
-        '<form><div class="cost-fields">'+fields+details+'</div>'+
+       return '<h2>'+esc(group||'All expenses')+' · Change an expense</h2><p>Choose the matching account. Combined budgets list all covered codes. Post invoices to individual accounts. Its classification sets the cost category. Enter a payment amount for the selected frequency. Weekly × 52, fortnightly × 26, monthly × 12.</p>'+
+        (unlinked?'<p>This budget has no chart number. You can change the amount and frequency here. Link a chart account before changing the name or type.</p>':'')+'<form><div class="cost-fields">'+fields+details+'</div>'+
         (missing?'<p>No matching expense or numbered account. Choose an account head or review the chart.</p>':'<p data-preview></p>')+
         cancel+(missing?'':'<button class="button primary">Review change</button>')+'</form>';
      }
      function render(message=''){
-       const body=stage===0?'<h2>Expense editing locked</h2><p>Add, edit, schedule an increase or deactivate an expense. Changes stay in this browser. Two confirmations are required. Reviewer names are self-declared until sign-in is available.</p>'+button('unlock','Unlock editing',true):
+       const body=stage===0?'<h2>'+esc(group||'All expenses')+' · Editing locked</h2><p>Add, edit, schedule an increase or deactivate an expense. Changes stay in this browser. Two confirmations are required. Reviewer names are self-declared until sign-in is available.</p>'+button('unlock','Unlock editing',true):
          stage===1?'<h2>Confirm unlock</h2><p>Continue to edit the running cost budget? You will review the change before saving.</p>'+cancel+button('confirm','Confirm unlock',true):form();
        root.innerHTML='<section class="panel wage-panel">'+(message?'<p role="status">'+esc(message)+'</p>':'')+body+
          '<div data-review></div><p role="alert"></p><p><a href="#accounts">Chart of Accounts</a> · <a href="#running">View running cost</a></p></section>'+history();
+       if(stage===0&&group&&list.length){
+         const section=document.createElement('section');
+         section.className='panel wage-panel';
+         section.innerHTML='<h2>'+esc(group)+' · '+list.length+'</h2><div class="wage-scroll"><table><thead><tr><th>Name</th><th>Account No.</th><th>Status</th><th>Type</th><th>Annual</th></tr></thead><tbody>'+
+           list.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(accountNo(r.code)||'Unlinked')+'</td><td>'+esc(r.status||'—')+'</td><td>'+esc(r.costType||'—')+'</td><td>'+cash(r.annual)+'</td></tr>').join('')+'</tbody></table></div>';
+         root.firstElementChild.after(section);
+       }
        preview();
      }
      function preview(){
@@ -76,9 +108,9 @@ export function expenseEditor(esc){
      const fail=e=>{root.querySelector('[role="alert"]').textContent=e.message};
      root.oninput=preview;
      root.onchange=e=>{
-       if(!['group','ref','action'].includes(e.target.name))return;
+       if(!['ref','action'].includes(e.target.name))return;
        const f=e.target.form.elements;
-       group=f.group.value;action=f.action.value;ref=f.ref?.value||'';render();
+       action=f.action.value;ref=f.ref?.value||'';render();
      };
      root.onsubmit=e=>{
        e.preventDefault();
@@ -111,7 +143,7 @@ export function expenseEditor(esc){
          if(id==='back'&&stage===3){
            root.querySelector('form').hidden=false;root.querySelector('[data-review]').innerHTML='';stage=2;return;
          }
-         if(id==='cancel'){stage=0;action='Edit';group=ref='';draft=null}
+         if(id==='cancel'){stage=0;action='Edit';ref='';draft=null}
          else if(id==='unlock'&&stage===0)stage=1;
          else if(id==='confirm'&&stage===1)stage=2;
          else return;

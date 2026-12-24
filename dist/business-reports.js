@@ -1,6 +1,12 @@
 import {FILES} from './shell-routes.js';
 export const statementIds=['balance-sheet','profit-and-loss','cash-flow','financial-statements'];
+export const reportIds=[...statementIds,'gp-report'];
 const layouts={
+ 'gp-report':[
+  ['Income',['Customer revenue','STC and PRC income','Extras','Total income']],
+  ['Direct costs',['Stock and materials','Technicians and electricians','Commission','Other direct costs','Total direct costs']],
+  ['Gross profit',['Gross profit','Gross margin (%)']]
+ ],
  'balance-sheet':[
    ['Assets',['Cash and bank accounts','Accounts receivable','Inventory','Prepayments and other current assets','Total current assets','Non-current assets less accumulated depreciation','Total assets']],
    ['Liabilities',['Accounts payable','Payroll, superannuation and taxes payable','Current loans and other current liabilities','Total current liabilities','Non-current liabilities','Total liabilities']],
@@ -29,8 +35,8 @@ export function reportingDates(value,period){
  return [format(start),format(end)];
 }
 function cards(file){
- return '<nav class="statement-cards" aria-label="Financial reports">'+statementIds.map(id=>
-   '<a href="#'+id+'" '+(id===file?'aria-current="page"':'')+'><strong>'+FILES[id][0]+'</strong><small>'+FILES[id][2]+'</small></a>').join('')+'</nav>';
+ return '<nav class="statement-links report-tabs" aria-label="Financial reports">'+reportIds.map(id=>
+   '<a href="#'+id+'" '+(id===file?'aria-current="page"':'')+'>'+FILES[id][0]+'</a>').join('')+'</nav>';
 }
 function comparison(id){
  const budget=id==='profit-and-loss';
@@ -40,7 +46,7 @@ function comparison(id){
      '<tr class="'+(i===lines.length-1?'statement-result':'')+'"><th scope="row">'+line+'</th>'+headings.slice(1).map(()=>'<td aria-label="Pending">—</td>').join('')+'</tr>').join('')+'</tbody>').join('')+'</table></div>';
 }
 function pack(){
- return '<div class="statement-pack">'+statementIds.slice(0,3).map(id=>'<a href="#'+id+'"><strong>'+FILES[id][0]+'</strong><span>Awaiting figures →</span></a>').join('')+
+ return '<div class="statement-pack">'+statementIds.slice(0,3).map(id=>'<a href="#'+id+'"><strong>'+FILES[id][0]+'</strong><span>Awaiting figures</span></a>').join('')+
  '<details><summary>Changes in equity</summary><p>Opening equity, owner contributions, distributions, profit or loss and closing equity. Awaiting verified balances.</p></details>'+
  '<details><summary>Notes and reconciliation</summary><p>Review the reporting basis, missing evidence, differences and adjustments before approval.</p></details>'+
  '<details><summary>Review and approval</summary><p>Daniel prepares the records. Vinita reviews them with supervision during training. Vick approves exceptions and the final internal review. No approvals have been recorded.</p></details></div>';

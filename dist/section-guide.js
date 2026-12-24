@@ -1,3 +1,4 @@
+import {reportIds} from './business-reports.js';
 import {FILES,sectionGroups} from './shell-routes.js';
 
 // These are team instructions. Links open existing pages and never post a transaction.
@@ -53,9 +54,9 @@ const guides={
  salesguide:{
   purpose:'Check how product costs, installer rates and commission assumptions affect the price offered to a customer.',
   definition:'Gross profit is income less direct costs. The pricing calculator uses the customer’s out-of-pocket price as the denominator for its GP percentage.',
-  flow:[['running/direct/all','Check the cost assumptions.'],['pricelist','Review installation costs.'],['gpcalculation','Check the gross profit formula.'],['commissions','Review the applicable rep rate.']],
+  flow:[['running/direct/all','Check the cost assumptions.'],['stccalculator','Check PV and battery certificates against Excel before applying a rate.'],['pricelistworking','Check rates, costs and margins.'],['pricelist','Review selling prices.'],['commissions','Review the applicable rep rate.']],
   training:'Compare a battery-only job with a PV and battery installation. Check which work needs PV sign-off and whether extra cable is already included before adding charges.',
-  notes:'The pricelist is under review. Check product costs against Inventory before quoting. Confirm target eligibility and commission timing before using a target rate.',
+  notes:'Choose PV Only, Battery Only, Combos or C&I, then select a type or brand. Pricelist shows selling prices. Pricelist Working shows costs and margins for the same selection. Check approval, the rebate period and inventory costs before quoting. Pending ranges have no selling prices. Confirm target eligibility and commission timing before using a target rate.',
   next:['salesforecast','Review the sales forecast'],
  },
  fundingguide:{
@@ -68,17 +69,36 @@ const guides={
  }
 };
 const preview=new Set(['dashboard','reports','balance-sheet','profit-and-loss','cash-flow','financial-statements','redlines','notifications','tasks','activity','salesforecast','profitloss','targets','sourcedocs']);
+async function mountPVNotes(){
+ const panel=document.querySelector('[data-commercial-pv-notes]');
+ if(!panel||location.origin!=='http://127.0.0.1:4173')return;
+ try{
+   const res=await fetch('/local-accounts',{method:'POST',headers:{'X-Register':'accounts'},cache:'no-store'});
+   if(!res.ok)return;
+   const rules=(await res.json()).commercialPVNotes;
+   if(!Array.isArray(rules)||!rules.length)return;
+   const list=document.createElement('ul');
+   for(const rule of rules){
+     const item=document.createElement('li');
+     item.textContent=rule;
+     list.append(item);
+   }
+   panel.querySelector('p').replaceWith(list);
+ }catch{/* Keep the workbook reference available when offline. */}
+}
 export function sectionGuide(id,icon,esc){
+ if(id==='salesguide'&&typeof document!=='undefined')queueMicrotask(mountPVNotes);
  const g=guides[id],group=sectionGroups.find(s=>s.guide===id);
  const link=([route,label])=>'<a href="#'+route+'">'+esc(label)+'</a>';
- const cards=group.files.map(route=>{
+ const cards=group.files.flatMap(id=>id==='reports'?[id,...reportIds]:[id]).map(route=>{
    const [name,,description,symbol]=FILES[route];
    const status=preview.has(route)?'Preview':route==='cashregister'?'Planned':'';
-   return '<a href="#'+route+'"><span>'+icon(symbol)+(status?'<small>'+status+'</small>':'')+'</span><strong>'+esc(route==='inventoryfunding'?'Stock and payments':name)+'</strong><span>'+esc(description)+'</span></a>';
+   return '<a href="#'+route+'"><span>'+(reportIds.includes(route)?'':icon(symbol))+(status?'<small>'+status+'</small>':'')+'</span><strong>'+esc(route==='inventoryfunding'?'Stock and payments':name)+'</strong><span>'+esc(description)+'</span></a>';
  }).join('');
  return '<div class="team-guide"><p class="guide-purpose"><strong>Purpose</strong> '+esc(g.purpose)+'</p>'+
   '<nav class="source-cards" aria-label="All Sections">'+cards+'</nav>'+
   '<section class="guide-flow"><h2>Flow</h2><ol>'+g.flow.map(step=>'<li>'+link(step)+'</li>').join('')+'</ol></section>'+
   '<div class="guide-details">'+[['Definition',g.definition],['Training',g.training],['Important Notes',g.notes]].map(([title,body])=>'<section><h2>'+title+'</h2><p>'+esc(body)+'</p></section>').join('')+'</div>'+
+  (id==='salesguide'?'<section class="guide-flow" data-commercial-pv-notes><h2>Important Notes · Commercial PV</h2><p>See PV 27 Commercial Review, rows 32–36, for approved stock and materials rules.</p></section>':'')+
   '<p class="guide-next"><strong>Related work</strong> '+link(g.next)+' →</p></div>';
 }

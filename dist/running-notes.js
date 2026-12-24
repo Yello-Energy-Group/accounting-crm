@@ -2,8 +2,8 @@
 export const runningTabs = [
   {
     id: '', slug: 'register', label: 'Running Cost',
-    done: ['The register shows the weekly, monthly and annual budget. These are three views of the same costs.'],
-    pending: ['Match the Wages totals to the main budget. Count each expense once.'],
+    done: ['Select a month and year to see the rates at month end. All months uses year end. Weekly, fortnightly and monthly totals use annual amounts divided by 52, 26 and 12.'],
+    pending: ['Review missing prices and provisional wages. The cash budget includes the ATO debt payment under Government. Standby entries are excluded. Select an account head, then a name to see its source. Use Editing to make changes.'],
     plans: ['Review direct contractor costs before checking inventory prices before moving any Pricelist data.',
       'Keep Cut Cost under Forecast Control. Compare proposed savings with approved costs before changing the budget.']
   },

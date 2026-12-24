@@ -51,7 +51,7 @@ export function comparison(plan,events,week){
    g.variance=g.unknown||g.waiting||(!closed&&!g.count)?null:g.actual-g.adjusted;
    g.percent=g.variance===null||!g.adjusted?null:g.variance/g.adjusted*100;
  }
- const total=k=>groups.reduce((s,g)=>s+g[k],0);
+ const total=k=>all.reduce((s,g)=>s+g[k],0);
  return {...state,groups,tax,standard:total('standard'),adjusted:groups.some(g=>g.unknown)?null:total('adjusted'),
  actual:total('actual'),pending:total('pending'),waiting:tx.filter(t=>t.status==='Pending').length};
 }

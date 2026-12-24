@@ -70,11 +70,11 @@ export async function weeklyView(root,route){
      '<div role="alert"></div><div role="status">'+esc(message)+'</div><div class="wc-dates"><strong>'+period(week)+' · '+(complete?'Completed by '+esc(complete.actor):d.status)+'</strong><p>Report Monday '+date(d.open)+' · Target Friday '+date(d.target)+' · Deadline Sunday '+date(d.due)+'</p></div>'+
      '<nav>'+[['report','Weekly comparison'],['match','Bank matching'],['queue','Approvals ('+c.waiting+')'],['history','Weekly history']].map(([key,name])=>'<button data-do="'+key+'" aria-pressed="'+(key===tab)+'">'+name+'</button>').join('')+'</nav>'+
      '<div class="wc-metrics">'+summary.map(([label,val])=>'<div><span>'+label+'</span><strong>'+val+'</strong></div>').join('')+'</div>'+
-     '<p>'+esc(plan.basis)+' · Tax Liability shown separately. A missing cost is unconfirmed until the week is closed. Names are self-selected on this computer.</p>'+
+     '<p>'+esc(plan.basis)+' · Totals include ATO debt payments. A missing cost is unconfirmed until the week is closed. Names are self-selected on this computer.</p>'+
      (active?(complete?btn('Reopen week','reopen'):activity)+
       '<h3>Costs by head</h3><p>Expand a head for its Run Table entries. Positive differences are over budget. Open weeks show provisional differences where costs have been approved.</p>'+
-      table(cols,c.groups.map(groupRow).join(''))+rolling+(c.tax?'<h3>Separate tax liability</h3>'+table(cols,groupRow(c.tax)):'')+
-      '<p>Approved cost per completed installation · '+(work?.jobs?money(c.actual/work.jobs):'—')+'</p>'+
+      table(cols,c.groups.map(groupRow).join(''))+rolling+(c.tax?'<h3>ATO debt payment · included in totals</h3>'+table(cols,groupRow(c.tax)):'')+
+      '<p>Approved cash outflow per installation including ATO debt · '+(work?.jobs?money(c.actual/work.jobs):'—')+'</p>'+
       (!complete&&week<monday(now)?btn('Complete weekly review','close'):''):
      tab==='history'?table(['Work week','Status','Installs','Adjusted','Approved','Final difference',''],weeks.map(w=>{
        const x=comparison(plan,events,w);return '<tr><td>'+period(w)+'</td><td>'+(x.closed?'Completed':deadlines(w,now).status)+'</td><td>'+(x.work?.jobs??'—')+'</td><td>'+money(x.adjusted)+'</td><td>'+money(x.actual)+'</td><td>'+money(x.closed?x.actual-x.adjusted:null)+'</td><td>'+btn('View','view',w)+'</td></tr>';
