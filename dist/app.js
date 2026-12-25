@@ -1,3 +1,5 @@
+import {commissions} from './commissions.js';
+import {salesTargets} from './sales-targets.js';
 import {mountPV} from './pv-view.js';
 import {accountNav} from './account-register.js';
 import {runningNavigation} from './running-notes.js';
@@ -8,6 +10,7 @@ import { legacyProjection } from './inventory-domain.js';
 import { createPerformanceWorkspace } from './performance-ui.js';
 import {reportShell,reportIds,bindReportPeriod} from './business-reports.js';
 import {sectionGuide} from './section-guide.js';
+import {salesTools} from './sales-tools.js';
 import {stcView} from './stc-view.js';
 import {weeklyView} from './weekly-view.js';
 import { FILES, resolveRoute, sectionGroups } from './shell-routes.js';
@@ -121,14 +124,15 @@ function renderLibrary() {
 }
 function renderSalesMatrixBoard(file) {
   switch (file) {
+    case 'salestools':return '<div class="pv-board qt" data-tools></div>';
     case 'stccalculator':return '<div class="stc" data-stc></div>';
     case 'pricelist': return '<div class="pv-board" data-pv>Loading prices...</div>';
     case 'pricelistworking': return '<div class="pv-board" data-pv>Loading calculations...</div>'+
       '<details class="pv-install"><summary>Direct Cost - install</summary>'+renderFront('install-costs')+'</details>';
     case 'salestargets':
-      return panel('Rep monthly targets','', '<p class="panel-body">The target measure and amount for each rep are pending confirmation.</p>');
+      return '<div class="pv-board" data-sales-targets>Loading sales targets…</div>';
     case 'commissions':
-      return panel('Rep commission policy','', '<div class="panel-body"><p>Commission is based on the actual sold out-of-pocket price multiplied by the rep’s applicable rate. STC and PRC rebates are excluded.</p><p>The target rate replaces the base rate once the agreed target is met. Target eligibility and payout timing are pending confirmation.</p></div>');
+      return '<div class="pv-board" data-commissions></div>';
     default:
       return renderFront('install-costs');
   }
@@ -161,6 +165,9 @@ function render() {
     : shellFile==='accounts' ? hero('Chart of Accounts')+renderAccounts(shellDetail)
     : shellFile==='documentlibrary' ? hero('Document Library')+renderLibrary() : hero(file[0])+structureUI.render(shellFile,shellDetail);
   if($('[data-pv]'))mountPV($('[data-pv]'),shellFile==='pricelistworking',inventoryRoot.warehouse);
+  if(shellFile==='commissions')commissions($('[data-commissions]'),escape);
+  if(shellFile==='salestargets')salesTargets($('[data-sales-targets]'),escape);
+  if(shellFile==='salestools')salesTools($('[data-tools]'),inventoryRoot.warehouse,escape);
   if(shellFile==='stccalculator'&&$('[data-stc]'))stcView($('[data-stc]'));
   if(['weeklycost','bankreview'].includes(shellFile))weeklyView($('[data-weekly]'),shellFile);
   if(reportIds.includes(shellFile))bindReportPeriod($('#content'),shellFile);

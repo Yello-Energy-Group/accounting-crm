@@ -1,5 +1,6 @@
 import {storagePage} from './ci-view.js';
 import {comboPage} from './combo-view.js';
+import {residentialBatteries} from './battery-pricing.js';
 import {batteryPage} from './battery-view.js';
 import {openPVEditor} from './pv-editor.js';
 import {calculatePV, tiers} from './pv-pricing.js';
@@ -110,7 +111,7 @@ export async function mountPV(root,work,warehouse){
     if(!source?.systems?.length)throw Error();
     const baseline=new Map(calculatePV(source).map(s=>[s.id,s]));
     let saved=localStorage.getItem(key), changes=JSON.parse(saved||'{}');
-    const batteries={pylontech:source.pylontech,...source.foxess,goodwe:source.goodwe,sigenergy:source.sigenergy};
+    const batteries=residentialBatteries(source);
     const sections=[
       ['pv','PV Only',[['commercial','Commercial PV'],['residential','Residential PV']]],
       ['battery','Battery Only',[

@@ -9,7 +9,8 @@ export function batteryPage({root,source,work,tabs,kind,formatDate,money,safe}){
   const brand=safe(source.brand||'Pylontech Force-H3');
   let filter=sessionStorage.getItem(key+'.filter')||'';
   let saved=localStorage.getItem(key),changes=JSON.parse(saved||'{}');
-  const date=s=>formatDate(changes.updatedAt?.[s.id]??source.createdAt);
+  const revision=source.residentialGP?.updatedAt??0;
+  const date=s=>formatDate(s.band?revision:changes.updatedAt?.[s.id]??source.createdAt);
   const head=rows=>rows[0].name?safe(rows[0].name):rows[0].kw+' kW · '+rows[0].phase+' phase';
   function selling(rows){
     return '<div class="pv-scroll"><table class="pv-table pv-retail"><thead><tr><th>Battery size</th><th>Full</th><th>Rep</th><th>Low</th><th>Creation Date</th><th>Last Updated</th></tr></thead><tbody>'+
@@ -20,9 +21,10 @@ export function batteryPage({root,source,work,tabs,kind,formatDate,money,safe}){
     const costs=(title,prop)=>line(title,s=>money(s[prop],2));
     const group=t=>'<tr class="pv-band"><th colspan="5">'+t+'</th></tr>';
     const tier=(name,prop,fmt=x=>money(x,2))=>tiers.map((t,i)=>line(t+' '+name,s=>fmt(s.quotes[i][prop]),'pv-t'+i+' pv-'+prop)).join('');
-    return '<div class="pv-scroll bat-grid"><table class="pv-table"><thead><tr><th>Battery size</th>'+rows.map(s=>'<th><button data-pack="'+s.id+'" aria-label="Edit '+label(s)+' GP targets">'+s.kwh+' kWh &#9998;</button></th>').join('')+'</tr></thead><tbody>'+
+    return '<div class="pv-scroll bat-grid"><table class="pv-table"><thead><tr><th>Battery size</th>'+rows.map(s=>s.band?'<th>'+s.kwh+' kWh</th>':'<th><button data-pack="'+s.id+'" aria-label="Edit '+label(s)+' GP targets">'+s.kwh+' kWh &#9998;</button></th>').join('')+'</tr></thead><tbody>'+
       tier('price','price',x=>money(x))+line('Break-even',s=>money(s.breakEven),'pv-total')+
-      tier('GP target / kWh','rate')+tier('GP','gp')+tier('GP %','margin',x=>(100*x).toFixed(2)+'%')+
+      line('GP category',s=>s.band?s.band+' kWh':'Per kWh')+tier('GP target','target',x=>money(x,2))+
+      line('20% floor applied',s=>s.quotes.map((q,i)=>q.raised?tiers[i]:'').filter(Boolean).join(', ')||'—')+tier('GP','gp')+tier('GP %','margin',x=>(100*x).toFixed(2)+'%')+
       tier('GP / kWh','perKW')+tier('commission','fee')+
       group('Stock & installation')+line('Battery modules',s=>s.modules)+line('Battery cost per module',()=>money(source.modulePrice))+
       line('Buy per kW Cost',s=>money(s.batteries/s.kwh,2))+costs('Battery modules cost','batteries')+costs('Inverter','inverter')+
@@ -41,9 +43,9 @@ export function batteryPage({root,source,work,tabs,kind,formatDate,money,safe}){
     if(!groups.some(p=>group(p[0])===filter))filter='';
     const picker=groups.length>1?'<div class="pv-line"><h2>'+brand+'</h2><label>Inverter <select data-inverter><option value="">All inverters</option>'+groups.map(p=>'<option value="'+safe(group(p[0]))+'" '+(filter===group(p[0])?'selected':'')+'>'+head(p)+(p[0].model?' · '+safe(p[0].model):'')+'</option>').join('')+'</select></label></div>':'';
     const pending=work?(source.pending||[]).map(p=>'<p class="pv-card bat-warning">'+brand+' · '+safe(p.name)+' · '+safe(p.model)+' supplier price pending for '+p.sizes.map(v=>Number(v)+' kWh').join(', ')+'.</p>').join(''):'';
-    root.innerHTML='<div class="pv-line">'+tabs+'<div class="pv-dates"><span>Pricelist approval date <b>'+ (changes.approved?formatDate(changes.approved):'Pending')+'</b></span><span>Last updated <b>'+formatDate(Math.max(source.createdAt,...Object.values(changes.updatedAt||{})))+'</b></span><strong>1 Jan – 28 Feb 2027 · AUD</strong>'+
-      (work&&!changes.approved?'<button data-bat-approve>Record approval</button>':'')+'</div></div>'+
-      (work?'<div class="pv-line"><span>Sheet18 · Select a battery size to edit GP targets in this browser.</span><span>Commission <b>'+source.commission+'%</b> · Minimum GP <b>'+source.floor+'%</b></span></div>':'')+
+    root.innerHTML='<div class="pv-line">'+tabs+'<div class="pv-dates"><span>Pricelist approval date <b>'+ (changes.approved>=revision&&changes.approved?formatDate(changes.approved):'Pending')+'</b></span><span>Last updated <b>'+formatDate(Math.max(revision,source.createdAt,...Object.values(changes.updatedAt||{})))+'</b></span><strong>1 Jan – 28 Feb 2027 · AUD</strong>'+
+      (work&&(!changes.approved||changes.approved<revision)?'<button data-bat-approve>Record approval</button>':'')+'</div></div>'+
+      (work?'<div class="pv-line"><span>'+(revision?'Fixed GP by battery size through 50 kWh · Larger batteries retain their existing rates.':'Select a battery size to edit GP targets.')+'</span><span>Commission <b>'+source.commission+'%</b> · Minimum GP <b>'+source.floor+'%</b></span></div>':'')+
       picker+(work&&source.exclusions?'<p class="bat-warning">'+safe(source.exclusions)+'</p>':'')+pending+groups.filter(pack=>!filter||group(pack[0])===filter).map(pack=>'<section class="pv-card bat-card"><div class="pv-line"><h2>'+brand+' · '+head(pack)+'</h2>'+
         (work?'<span>'+safe(pack[0].model||('FH3X-'+pack[0].kw+'K-HY-'+pack[0].phase+'P'))+'</span>':'')+'</div>'+
         (pack[0].review?'<p class="bat-warning">Design review required · Excluded from the sales pricelist.</p>':'')+(work?working(pack):selling(pack))+'</section>').join('');

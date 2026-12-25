@@ -32,3 +32,22 @@ test('Small stacks keep the base fee and the STC calculation caps usable capacit
   assert.equal(rows[0].batteries,1000);
   assert.throws(()=>batteryQuotes({...offer,systems:[{...offer.systems[0],modules:1}]}));
 });
+
+test('Fixed GP schedule uses advertised battery size and supersedes prior per-kWh overrides',()=>{
+  const plan={...source,residentialGP:{targets:{20:[4000,3000,2000],35:[5000,4000,2500]}}};
+  const [a,b]=batteryQuotes(plan,{s0:[120,100,90]});
+  assert.deepEqual(a.quotes.map(q=>q.price),[5800,4700,3700]);
+  assert.deepEqual(b.quotes.map(q=>q.target),[5000,4000,2500]);
+  assert.equal(a.cost,1430);
+  assert.throws(()=>batteryQuotes({...plan,residentialGP:{targets:{}}}));
+});
+test('Fixed targets use the nearest five, keep the floor and leave larger rates alone',()=>{
+  const pack={...source.systems[0],modules:4,inverter:13000};
+  const plan={...source,systems:[{...pack,kwh:32.61},{...pack,kwh:54}],residentialGP:{targets:{35:[5000,4000,2500]}}};
+  const [a,b]=batteryQuotes(plan);
+  assert.equal(a.band,35);
+  assert.equal(a.quotes[2].raised,true);
+  assert.ok(a.quotes[2].margin>=.20);
+  assert.equal(b.band,null);
+  assert.deepEqual(b.quotes,batteryQuotes({...plan,residentialGP:undefined})[1].quotes);
+});
