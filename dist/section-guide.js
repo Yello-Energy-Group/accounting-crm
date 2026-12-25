@@ -56,7 +56,7 @@ const guides={
   definition:'Gross profit is income less direct costs. The pricing calculator uses the customer’s out-of-pocket price as the denominator for its GP percentage.',
   flow:[['running/direct/all','Check the cost assumptions.'],['stccalculator','Check PV and battery certificates against Excel before applying a rate.'],['pricelistworking','Check rates, costs and margins.'],['pricelist','Review selling prices.'],['commissions','Review the applicable rep rate.']],
   training:'Compare a battery-only job with a PV and battery installation. Check which work needs PV sign-off and whether extra cable is already included before adding charges.',
-  notes:'Choose PV Only, Battery Only, Combos or C&I, then select a type or brand. Pricelist shows selling prices. Pricelist Working shows costs and margins for the same selection. Check approval, the rebate period and inventory costs before quoting. Pending ranges have no selling prices. Confirm target eligibility and commission timing before using a target rate.',
+  notes:'Choose PV Only, Battery Only, Combos or C&I, then select a type or brand. Pricelist shows selling prices. Pricelist Working shows costs and margins for the same selection. Check approval, the rebate period and inventory costs before quoting. Pending ranges have no selling prices. Use Sales Targets to allocate and approve monthly goals. Use Commissions to manage reps, rates and payment timing. Sales CRM handles performance.',
   next:['salesforecast','Review the sales forecast'],
  },
  fundingguide:{
@@ -99,6 +99,12 @@ export function sectionGuide(id,icon,esc){
   '<nav class="source-cards" aria-label="All Sections">'+cards+'</nav>'+
   '<section class="guide-flow"><h2>Flow</h2><ol>'+g.flow.map(step=>'<li>'+link(step)+'</li>').join('')+'</ol></section>'+
   '<div class="guide-details">'+[['Definition',g.definition],['Training',g.training],['Important Notes',g.notes]].map(([title,body])=>'<section><h2>'+title+'</h2><p>'+esc(body)+'</p></section>').join('')+'</div>'+
-  (id==='salesguide'?'<section class="guide-flow" data-commercial-pv-notes><h2>Important Notes · Commercial PV</h2><p>See PV 27 Commercial Review, rows 32–36, for approved stock and materials rules.</p></section>':'')+
+  (id==='salesguide'?`<section class="guide-flow"><h2>Commission rules &amp; payment timing</h2>
+  <p>Use Commissions → Editing to add reps and set rates. In Sales Targets → Set Targets, enter monthly orders and GP, allocate them across reps and review the difference. Enter either estimated or actual running cost. Leaving both blank uses the running cost budget including ATO payments and excluding unpriced items.</p>
+  <p>At month-end, approve the saved targets locally. Sales CRM publishing is pending. Changes to approved targets or rates require fresh approval. Dashboard totals include approved months only. The projected result uses target GP less running cost. Record actual GP and cost in Sales Targets → Set Targets to see the month-end result.</p>
+  <p>Every sale counts towards the monthly order target. At month-end, exclude the lowest-value eligible sales first. Australian base and overseas reps normally have two exclusions. Where configured, target-specific exclusions override the usual count. Apply the rate to customer payments after rebates, excluding STCs and PRCs.</p>
+  <p>Australian base + commission pays 4% below target and 5% at or above target. Overseas pays 2% and 3%. Commission-only pays 8% at both levels without cuts. Target-only reps receive no commission. GP is tracked separately.</p>
+  <p>The standard payout delay is two months. January pays in March and February in April. Check the rep’s saved bracket, cuts and timing in the <a href="#commissions">Commissions</a> monthly register for any exceptions.</p>
+  <p>Choose a rep and target month in Editing. Apply a standard tier or a custom bracket, then review the change. Settings are saved in this browser.</p></section>`+'<section class="guide-flow" data-commercial-pv-notes><h2>Important Notes · Commercial PV</h2><p>See PV 27 Commercial Review, rows 32–36, for approved stock and materials rules.</p></section>':'')+
   '<p class="guide-next"><strong>Related work</strong> '+link(g.next)+' →</p></div>';
 }

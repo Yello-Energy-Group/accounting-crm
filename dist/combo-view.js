@@ -4,7 +4,7 @@ import {batteryQuotes} from './battery-pricing.js';
 
 export function comboRows(source,brand,battery,pvChanges={},batChanges={}){
   const solar=calculatePV(source,pvChanges).filter(s=>s.res&&s.phase===3);
-  const banks=batteryQuotes(battery,batChanges);
+  const banks=batteryQuotes({...battery,residentialGP:source.residentialGP??battery.residentialGP},batChanges);
   const rows=[];
   for(const [id,inv,sizes,options] of source.combos.rules){
     if(id!==brand)continue;
@@ -24,7 +24,7 @@ export function comboRows(source,brand,battery,pvChanges={},batChanges={}){
       if(source.commission!==battery.commission||!quotes.every(q=>Number.isFinite(q.price)&&q.price>0&&Number.isFinite(q.margin)))throw Error('Check the source pricing.');
       const flags=[...pv.flags,...bat.flags];
       if(quotes.some(q=>q.margin<0.2))flags.push('GP below 20%');
-      const dates=[source.combos.createdAt,batChanges.updatedAt?.[bat.id],pvChanges.updatedAt?.[pv.id],pvChanges.updatedAt?.[pv.parent]].filter(Number.isFinite);
+      const dates=[source.combos.createdAt,bat.band?source.residentialGP?.updatedAt:batChanges.updatedAt?.[bat.id],pvChanges.updatedAt?.[pv.id],pvChanges.updatedAt?.[pv.parent]].filter(Number.isFinite);
       rows.push({inv,kw,kwh,cost,quotes,flags,updated:Math.max(...dates),breakEven:Math.ceil(cost/(100-source.commission)-1e-9)*100});
     }
   }

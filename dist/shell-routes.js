@@ -42,6 +42,7 @@ export const FILES = {
  upcoming:['Upcoming Clients','Work Files','Plan upcoming installations and update readiness.','calendar','overview'],
  payments:['Client Payments','Work Files','Search clients, track payment methods and follow up outstanding amounts.','wallet','overview'],
  running:['Running Cost','Source Control','Compare recurring cost commitments with recorded actuals.','briefcase','running'],
+ salestools:['Upgrades & Extras','Sales Matrix','Compare battery prices, review PV and inverter upgrades and set customer charges.','file','overview'],
  stccalculator:['STC Calculator','Sales Matrix','Estimate solar and battery certificates for internal pricing.','file','overview'],
  pricelist:['Pricelist','Sales Matrix','View Full, Rep and Low prices by category, brand and system size.','file','running'],
  'gp-report':['GP Calculation','Business Overview','Gross profit from verified income and direct costs.','file','overview'],
@@ -79,7 +80,7 @@ export const GROUPS = [
  ['Source Control','file',['sources','accounts','running','bankreview','cashregister']],
  ['Documents','file',['sourcedocs','documentlibrary']],
  ['Inventory Management','inventoryControl',['inventoryitems','purchaseandreceive','stockoverview','allocateanddispatch','supplierdirectory']],
- ['Sales Matrix','trend',['pricelist','pricelistworking','stccalculator','salestargets','commissions']],
+ ['Sales Matrix','trend',['pricelist','pricelistworking','salestools','stccalculator','salestargets','commissions']],
  ['Inventory Control','inventoryControl',['inventory','supplieraccounts','pricelists','supplierdocs']],
  ['Review & Month End','check',['review']]
 ];
